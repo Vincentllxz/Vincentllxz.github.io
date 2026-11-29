@@ -6,7 +6,7 @@ import { getBlogCollection } from 'astro-pure/server'
 export const prerender = true
 
 // Auto-generate an OpenGraph card for every blog post and course-note page.
-// Output paths: `/og/blog/<id>.png` and `/og/notes/<id>.png`.
+// Output paths: `/og/blog/<id>.jpeg` and `/og/notes/<id>.jpeg`.
 const blogEntries = await getBlogCollection('blog')
 const noteEntries = await getBlogCollection('notes')
 
@@ -29,6 +29,8 @@ export const { getStaticPaths, GET } = await OGImageRoute({
   param: 'route',
   pages,
   getImageOptions: (_path, page): OGImageOptions => ({
+    // withastro/action restores this parent directory between deployments.
+    cacheDir: './node_modules/.astro/og',
     title: page.title,
     description: page.description,
     format: 'JPEG',

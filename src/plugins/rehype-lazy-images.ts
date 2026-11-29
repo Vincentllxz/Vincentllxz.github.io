@@ -1,6 +1,4 @@
-import { existsSync } from 'node:fs'
-import path from 'node:path'
-import sharp from 'sharp'
+import { publicImageSize } from '../utils/public-image-size'
 
 /**
  * rehype plugin — give every `<img>` native lazy-loading + async decoding, and
@@ -14,25 +12,6 @@ import sharp from 'sharp'
  * hero image is rendered by the `Hero` component (not Markdown), so it stays
  * eager — good for LCP.
  */
-
-// Many pages share the same images across rebuilds in `astro dev`; cache metadata.
-const sizeCache = new Map<string, { width: number; height: number } | null>()
-
-async function publicImageSize(src: string) {
-  if (sizeCache.has(src)) return sizeCache.get(src) ?? null
-  let size: { width: number; height: number } | null = null
-  const file = path.join(process.cwd(), 'public', src)
-  if (existsSync(file)) {
-    try {
-      const meta = await sharp(file).metadata()
-      if (meta.width && meta.height) size = { width: meta.width, height: meta.height }
-    } catch {
-      // unreadable image — leave it without dimensions
-    }
-  }
-  sizeCache.set(src, size)
-  return size
-}
 
 type ImgAccessor = {
   get: (name: string) => unknown
@@ -80,7 +59,7 @@ export default function rehypeLazyImages() {
         img.setDefault('loading', 'lazy')
         img.setDefault('decoding', 'async')
         const src = img.get('src')
-        if (typeof src !== 'string' || !src.startsWith('/images/')) return
+        if (typeof src !== 'string') return
         if (img.get('width') || img.get('height')) return
         const size = await publicImageSize(src)
         if (size) {

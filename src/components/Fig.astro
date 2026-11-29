@@ -1,4 +1,6 @@
 ---
+import { publicImageSize } from '@/utils/public-image-size'
+
 // 課程筆記裡的插圖。取代原本手刻的
 // `<div style="text-align:center"><img style="width:N%"/><br/><span style="color:grey">…</span></div>`。
 //
@@ -22,10 +24,18 @@ interface Props {
 
 const { src, caption, alt, width } = Astro.props
 const figWidth = typeof width === 'number' ? `${width}%` : width
+const size = await publicImageSize(src)
 ---
 
 <figure class='fig' style={figWidth && `--fig-width: ${figWidth}`}>
-  <img {src} alt={alt ?? caption ?? ''} loading='lazy' decoding='async' />
+  <img
+    {src}
+    width={size?.width}
+    height={size?.height}
+    alt={alt ?? caption ?? ''}
+    loading='lazy'
+    decoding='async'
+  />
   {caption && <figcaption>{caption}</figcaption>}
 </figure>
 
