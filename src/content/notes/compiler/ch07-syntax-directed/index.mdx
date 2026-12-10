@@ -42,17 +42,17 @@ Scanner + Parser 都介紹之前，只有 Lexical 的分析，沒有任何 Seman
     ```bison
     expr : id + expr; { 
         check if the id’s "type" is 
-        compatible with expr’s "type", "name" of identifer
+        compatible with expr’s "type", "name" of identifier
     }  
     ```
 
 ## Attribute
 
-假設我們宣告了一個變數，那 **type, size, dimension, scope** 都算這個 variable 的 attibute，以下有幾個 attribute 在 AST 中的操作規則
+假設我們宣告了一個變數，那 **type, size, dimension, scope** 都算這個 variable 的 attribute，以下有幾個 attribute 在 AST 中的操作規則
 
 ### Synthesized Attributes
 
-在 AST 上，Parent node 上的 symbol 的 attribute 需要跟所有 child 搜集的時候，我們會稱這個 node 上的 attibute 叫做 **Synthesized Attributes**，也就是需要向 root 傳遞 attibutes
+在 AST 上，Parent node 上的 symbol 的 attribute 需要跟所有 child 搜集的時候，我們會稱這個 node 上的 attribute 叫做 **Synthesized Attributes**，也就是需要向 root 傳遞 attributes
 
 <Fig src="/images/compiler/ch07-syntax-directed/synthesized-attributes.webp" caption="Synthesized Attributes" width={80} />
 
@@ -76,7 +76,7 @@ int a, b, c;
 int a[3 * 5 + 2]
 ```
 
-的時候，裡面明顯是一個 `expr` 需要給 parser 去解析，但會出現一個問題，在 C-\- 語法裡面，array 的宣告後面必須是一個 constant，也就是說在這個陣列宣告裡面的 `expr` 應該要被額外拿出來處理，這時候我們就需要做 **Rule Cloning** 也就是一整套一模壹樣的 rule 只是後面的 action 不相同
+的時候，裡面明顯是一個 `expr` 需要給 parser 去解析，但會出現一個問題，在 C-\- 語法裡面，array 的宣告後面必須是一個 constant，也就是說在這個陣列宣告裡面的 `expr` 應該要被額外拿出來處理，這時候我們就需要做 **Rule Cloning** 也就是一整套一模一樣的 rule 只是後面的 action 不相同
 
 ```bison
 dim_decl     : [ cexpr ] 
@@ -128,10 +128,10 @@ while (A > 0) { body }
 > `$$` 就是 root 的意思
 
 ```c
-Node* MakeStmtNode(WHILD, $1, $2) {
-    StmtNode *n = mallco(sizeof(StmtNode));
+Node* MakeStmtNode(WHILE, $1, $2) {
+    StmtNode *n = malloc(sizeof(StmtNode));
     n->left = ...;
-    m->right = ...;
+    n->right = ...;
     return n;
 }
 ```
@@ -142,21 +142,21 @@ Node* MakeStmtNode(WHILD, $1, $2) {
 
 ### AST Data structure
 
-#### Bibary tree
+#### Binary tree
 
-第一種方法適用 binary tree 把整個 **expression** 串起來，是最基本的 implementation
+第一種方法是用 binary tree 把整個 **expression** 串起來，是最基本的 implementation
 
 <Fig src="/images/compiler/ch07-syntax-directed/ast-with-binary-tree.webp" caption="AST with binary tree" width={80} />
 
 #### Tree
 
-但很長時候一個 **function declaration** 會有太多 argument 要接，並且數量不定，我們可能就需要 maintain 一個 dynamic link list 來存往下指的指標
+但很多時候一個 **function declaration** 會有太多 argument 要接，並且數量不定，我們可能就需要 maintain 一個 dynamic link list 來存往下指的指標
 
 <Fig src="/images/compiler/ch07-syntax-directed/ast-with-tree.webp" caption="AST with tree" width={80} />
 
 #### Double link list
 
-另外一種簡單的實作是用 **double link list**，我們可以用這個方法做 tree node，假設我們把想找某個 node 的 parent（比如說我們想找 type node）我們就 traverse 整個 layer 的 node 來找到有 parent 的，也就是一種 sibling 的結構
+另外一種簡單的實作是用 **double link list**，我們可以用這個方法做 tree node，假設我們想找某個 node 的 parent（比如說我們想找 type node）我們就 traverse 整個 layer 的 node 來找到有 parent 的，也就是一種 sibling 的結構
 
 <Fig src="/images/compiler/ch07-syntax-directed/ast-with-double-link-list.webp" caption="AST with double link list" />
 
@@ -172,7 +172,7 @@ Node* MakeStmtNode(WHILD, $1, $2) {
 - **`makeSiblings(x, y)`** e.g. `id_list`, …
 - **`makeFamily(op, kid1, kid2, kid3…)`** e.g. function, block, ….
 
-建立出來大概要漲下面這樣
+建立出來大概要長下面這樣
 
 <Fig src="/images/compiler/ch07-syntax-directed/ast-construction-1.webp" caption="AST construction 1" width={80} />
 
@@ -196,7 +196,7 @@ Stmt -> if pred then block
 
 <Fig src="/images/compiler/ch07-syntax-directed/if-statement.webp" caption="If statement" />
 
-也可以最後接 `NULL` 就能只能一個 interface
+也可以最後接 `NULL` 就能只用一個 interface
 
 ```c
 MakeFamily(IF, pred, block1, NULL);
