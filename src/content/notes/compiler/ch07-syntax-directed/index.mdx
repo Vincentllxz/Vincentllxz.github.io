@@ -12,6 +12,7 @@ draft: false
 comment: true
 ---
 import Fig from '@/components/Fig.astro'
+import ImageGallery from '@/components/ImageGallery.astro'
 
 # Syntax-Directed Compilation
 
@@ -108,9 +109,13 @@ A → λ { action2 }
 
 在做完 parse 後，我們就可以建出一個 **parse tree**，但為了方便簡化，我們會把它轉成一個 **AST**，裡面的 internal node 全都是 **operator**，而 parse tree 的 internal node 則會是 **nonterminals**
 
-<Fig src="/images/compiler/ch07-syntax-directed/parse-tree-and-syntax-tree-1.webp" caption="Parse Tree and Syntax Tree 1" width={80} />
-
-<Fig src="/images/compiler/ch07-syntax-directed/parse-tree-and-syntax-tree-2.webp" caption="Parse Tree and Syntax Tree 2" width={80} />
+<ImageGallery
+  label="Parse Tree and Syntax Tree"
+  images={[
+    { src: '/images/compiler/ch07-syntax-directed/parse-tree-and-syntax-tree-1.webp', caption: 'Parse Tree and Syntax Tree 1' },
+    { src: '/images/compiler/ch07-syntax-directed/parse-tree-and-syntax-tree-2.webp', caption: 'Parse Tree and Syntax Tree 2' }
+  ]}
+/>
 
 
 ### Build AST node
@@ -174,13 +179,15 @@ Node* MakeStmtNode(WHILE, $1, $2) {
 
 建立出來大概要長下面這樣
 
-<Fig src="/images/compiler/ch07-syntax-directed/ast-construction-1.webp" caption="AST construction 1" width={80} />
-
-<Fig src="/images/compiler/ch07-syntax-directed/ast-construction-2.webp" caption="AST construction 2" width={80} />
-
-<Fig src="/images/compiler/ch07-syntax-directed/ast-construction-3.webp" caption="AST construction 3" width={80} />
-
-<Fig src="/images/compiler/ch07-syntax-directed/ast-construction-4.webp" caption="AST construction 4" width={80} />
+<ImageGallery
+  label="AST construction"
+  images={[
+    { src: '/images/compiler/ch07-syntax-directed/ast-construction-1.webp', caption: 'AST construction 1' },
+    { src: '/images/compiler/ch07-syntax-directed/ast-construction-2.webp', caption: 'AST construction 2' },
+    { src: '/images/compiler/ch07-syntax-directed/ast-construction-3.webp', caption: 'AST construction 3' },
+    { src: '/images/compiler/ch07-syntax-directed/ast-construction-4.webp', caption: 'AST construction 4' }
+  ]}
+/>
 
 ### If-case
 

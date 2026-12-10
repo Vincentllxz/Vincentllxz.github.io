@@ -10,6 +10,7 @@ import remarkMath from 'remark-math'
 import rehypeAutolinkHeadings from './src/plugins/rehype-auto-link-headings.ts'
 import rehypeLazyImages from './src/plugins/rehype-lazy-images.ts'
 // Shiki
+import { bisonLang, cLang, lexLang } from './src/plugins/shiki-langs.ts'
 import {
   addCopyButton,
   addLanguage,
@@ -93,6 +94,8 @@ export default defineConfig({
         light: 'github-light',
         dark: 'github-dark'
       },
+      // ```bison / ```lex for the compiler notes; both embed C, so it is registered with them
+      langs: [...cLang, bisonLang, lexLang],
       transformers: [
         transformerNotationDiff(),
         transformerNotationHighlight(),
