@@ -34,7 +34,7 @@ for (i = 0; i < 128; ++i)
     a[i] = b[i] * c[i];
 ```
 
-```asm
+```riscv
 lw   t1, 0(&b)
 lw   t2, 0(&c)
 mul  t3, t1, t2
@@ -48,7 +48,7 @@ for (i = 0; i < 128; i += 4)
     a[i:i+4] = b[i:i+4] * c[i:i+4];
 ```
 
-```asm
+```riscv
 vlw    v1, 0(&b)
 vlw    v2, 0(&c)
 vmul   v3, v1, v2
@@ -71,7 +71,7 @@ for (i = K; i < N; ++i)
 
 剛剛這個情況一樣需要 data 的 alignment，如果 vector length 跨過了 cache boundary 的話一樣會需要重新做 cache，會變慢，假設我們沒辦法保證 alignment 的畫，我們就得用特別的指令
 
-```asm
+```riscv
 vmovdqu   v1, 0(&b)
 vmovdqu   v2, 0(&c)
 vmul      v3, v1, v2
