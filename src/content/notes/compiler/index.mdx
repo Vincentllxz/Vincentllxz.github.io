@@ -27,7 +27,7 @@ import CourseIntro from '../../../components/CourseIntro.astro'
 
 ## Content
 
-{/* 尚未提供內容的章節暫作佔位，待實際課程大綱確認後調整。沒有 href 的會顯示「整理中」。 */}
+{/* 章號依課程投影片順序，Class10 的 Runtime Support 對應課本第 12 章。 */}
 
 <ChapterList
   chapters={[
@@ -38,9 +38,14 @@ import CourseIntro from '../../../components/CourseIntro.astro'
     { n: 5, title: 'Top-Down Parsing', href: '/notes/compiler/ch05-top-down-parsing' },
     { n: 6, title: 'LR Parsing Techniques', href: '/notes/compiler/ch06-lr-parsing' },
     { n: 7, title: 'Syntax-Directed Compilation', href: '/notes/compiler/ch07-syntax-directed' },
-    { n: 8, title: 'Runtime Environments' },
-    { n: 9, title: 'Code Generation' },
-    { n: 10, title: 'Code Optimization' },
+    { n: 8, title: 'Declaration Processing and Symbol Tables' },
+    { n: 9, title: 'Semantic Analysis' },
+    { n: 10, title: 'Code Generation: Runtime Support' },
+    { n: 11, title: 'Code Generation: Project Implementation Hints' },
+    { n: 12, title: 'Code Generation for Control Structures and Loops' },
+    { n: 13, title: 'Code Generation Part III: Array References, Function Calls, Switch/Cases' },
+    { n: 14, title: 'Code Scheduling' },
+    { n: 15, title: 'Compiler Optimization' },
     { n: 16, title: 'Advanced Compiler Optimization', href: '/notes/compiler/ch16-advanced-optimization' }
   ]}
 />
