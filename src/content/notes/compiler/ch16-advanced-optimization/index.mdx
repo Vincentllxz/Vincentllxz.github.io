@@ -1,0 +1,221 @@
+---
+title: "NTU-Compiler 編譯程式設計 Ch16 Advanced Compiler Optimization"
+description: "NTU Compiler Design 編譯程式設計:Ch16 Advanced Compiler Optimization"
+publishDate: "2026-12-15 12:00:00"
+tags:
+  - "NTU"
+  - "CSIE"
+  - "Compiler"
+  - "note"
+language: "zh-TW"
+draft: false
+comment: true
+---
+import Fig from '@/components/Fig.astro'
+
+# Advanced Compiler Optimization
+
+## Vetorization
+
+CPU 裡面有一個結構叫做 **SIMD**，是一種 **Data-Level Parallelism (DLP)**，可以同時做同一個運算，比如說要做加法那就每個人都要一起做加法，比如說下圖，一整排 V2, V1 個別的 entry 相加後存入 V0
+
+在 CPU 內通常有一個 vector unit 在處理這件事
+
+<Fig src="/images/compiler/ch16-advanced-optimization/vector-processing-unit.webp" caption="Vector Processing Unit (VPU)" width={80} />
+
+**Vector lengths** 是衡量平行運算吞吐量的指標，比如說一個 vector regiter size 是 4096 bits 的話，他的 vector length 可以是 64 x 64-bit。RISC-V 比較特別，這套指令集可以做到 4 x int32 ~ 2048 x int32 的 vector length
+
+### Auto-Vectorization
+
+**Auto-Vectorization** 是 compiler 可以自動做的優化，比如說
+
+```c
+for (i = 0; i < 128; ++i)
+    a[i] = b[i] * c[i];
+```
+
+```asm
+lw   t1, 0(&b)
+lw   t2, 0(&c)
+mul  t3, t1, t2
+sw   t3, 0(&a)
+```
+
+可以優化成以下的 vector form
+
+```c
+for (i = 0; i < 128; i += 4)
+    a[i:i+4] = b[i:i+4] * c[i:i+4];
+```
+
+```asm
+vlw    v1, 0(&b)
+vlw    v2, 0(&c)
+vmul   v3, v1, v2
+vsw    v3, 0(&a)
+```
+
+假設在執行速度一樣的情況下，speed up 可以來到 4 倍，但跟 loop unrolling 一樣，不整除的時候會出問題，loop unrolling 的情況可以用額外的 if branch 就好，但 vector unit 的設計不允許這種操作，這時候我們就要用 **loop peeling**，直接把不被整除的部分額外用原始的 processor 做
+
+```c
+K = 4 * floor(N/4);
+for (i = 0; i < K; i += 4)
+    a[i:i+4] = b[i:i+4] * c[i:i+4];
+
+// loop peeling part
+for (i = K; i < N; ++i)
+    a[i] = b[i] * c[i];
+```
+
+### Alignment
+
+剛剛這個情況一樣需要 data 的 alignment，如果 vector length 跨過了 cache boundary 的話一樣會需要重新做 cache，會變慢，假設我們沒辦法保證 alignment 的畫，我們就得用特別的指令
+
+```asm
+vmovdqu   v1, 0(&b)
+vmovdqu   v2, 0(&c)
+vmul      v3, v1, v2
+```
+
+這種帶 u 的指令會先做
+1. 第一個 cycle 檢查是否真的跨了 cache line
+2. 若無就照常，但若有就把 vector 拆成兩個小的 vector（第二個 cycle）
+3. 把兩個指令 issue 出去（第三個 cycle）
+
+這樣就白白多花了三個 cycle，因此有些語言設計讓 programmer 自己去控制 alignment 的 system call `memalign()` 去達到 `malloc()`
+
+```c
+// assume 8 integers process at a time
+a = memalign(32, N*4);
+b = memalign(32, N*4);
+c = memalign(32, N*4);
+
+for (i = 0; i < N; i += 8)
+    a[i:i+8] = b[i:i+8] * c[i:i+8];
+```
+
+那如果是在 stack 裡面要要求空間的話
+
+```c
+// 8 integers at a time
+int b[N] __attribute__((aligned(32)));
+int c[N] __attribute__((aligned(32)));
+int a[N] __attribute__((aligned(32)));
+
+for (i = 0; i < N; i += 8)
+    a[i:i+8] = b[i:i+8] * c[i:i+8];
+```
+
+但這都是要求 programmer 的操作性，Compiler 自己還是有做一些優化，來防止 programmer 沒有做到這件事，又是 **loop peeling**
+
+```c
+// loop peeling part
+// K = 8 - (b % 32) / 4
+K = compute_piters(b, c);
+for (i = 0; i < K; ++i)
+    a[i] = b[i] * c[i];
+
+// 8 integers at a time
+for (i = K; i < N; i += 8)
+    a[i:i+8] = b[i:i+8] * c[i:i+8];
+```
+
+## Auto-Parallelization for VLIW
+
+**VLIW** 的硬體架構全稱是 Very Long Instruction Word，又叫做 **super scalar**，也就是 multiple issue 的 processor，是一種 **Instruction-Level Parallelism (ILP)**
+
+<Fig src="/images/compiler/ch16-advanced-optimization/vliw.webp" caption="VLIW" width={80} />
+
+
+這是一種 **lock-step manner** 架構，只要同時執行的兩個 instruction stage 有任何一個要被 flush 出去，那另外一邊也需要等他
+
+所以我們只能做 code scheduling，但這種 scheduling 是一個 NP-hard 的問題，所以只能做 approximation 或是一些有 trade-off 的方法
+
+<Fig src="/images/compiler/ch16-advanced-optimization/code-scheduling.webp" caption="Code Scheduling" width={80} />
+
+## Data Cache Prefetching
+
+### Cache
+
+Data Prefetch 需要解決的問題是 load-store 頻率，在 architecture 裡面的解決方法叫做 **cache**，主流的 cache 有分兩種
+- **Lock-up caches**：通常是 **blocking caches**，也就是只要 miss 發生我們就會 stall 整個 pipeline 直到拿到 data
+- **Lock-up free caches**：會做事情直到我們真的要用那個資料才 stall pipeline，會搭配 **MSHR (Miss Status Holding Register)**，會在 `load` 指令下來後先繼續做下去，但 CPU 會偷偷去搬資料把東西檢查後再拿回來
+
+這兩種 cache 分別搭配的是兩種 stall 的 strategy
+- **Stall-on-Miss**：`load` 一發生 cache miss，後續 pipeline 就先 stall，等資料回來才繼續，通常會花更多 cycle 在 stall
+- **Stall-on-Use**：`load` 發生 cache miss 後，後面沒有 instruction 有 dependency 的話就可以繼續執行，等到某條指令要用這筆資料時，如果資料還沒回來，才需要 stall，會搭配 Lock-up free cache
+
+<Fig src="/images/compiler/ch16-advanced-optimization/stall-on-miss-and-stall-on-use.webp" caption="Stall-on-Miss and Stall-on-Use" width={80} />
+
+> 因為硬體是非常平行的，我們可以把這些 memory load instruction 塞到同一個 issue 裡面一次發送
+
+### Prefetch
+
+我們可以在 code 裡面透過 programmer 對 code 的熟悉度來標記資訊給 compiler，假設已經知道 `b`, `c` 之後會需要用
+
+```c
+for (i = 0; i < N; ++i) {
+    prefetch(b[i+20]); 
+    prefetch(c[i+20]);
+    a[i] = b[i] * c[i];
+}
+```
+
+就不會發生 cache miss，可以大幅減少 **hide memory latency**
+
+#### Hardware Prefetch
+
+跑得很快，並且是真正的執行者，因此會有歷史資訊比較好做預測，但我們需要多做一個 component，專門做 prefetch，通常叫做 **prefetcher**，比較耗電
+
+有幾種情況是很明顯可以做 prefetch 的地方，第一種是 **regular accesses** 也就是 
+1. **Unit stride**: `a[i]`, `a[i+1]`, `a[i+2]`, …
+2. **Non-unit strides**: `X`, `X+64`, `X+128`, …
+
+但當我們遇到 Indirect (Indexed) Array，的時候就很難做這件事，這種叫做 **irregular accesses**，不管是 compiler 還是 hardware 都很難知道他接下來的軌跡，因此做 prefetch `prefetch(B[i]); prefetch(A[B[i]])` 需要更早
+
+假設我們在 access 一個 list 或是 tree 當我們在本輪次進行一些指令時，可以先對下一個 node 做 prefetch
+
+```c
+struct node {data, next} *ptr, *list_head;
+ptr = list_head;
+while (ptr) {
+    prefetch(ptr->next);
+    ...
+    ptr = ptr->next;
+}
+```
+
+<Fig src="/images/compiler/ch16-advanced-optimization/list.webp" caption="list" width={90} />
+
+#### Metrics for Prefetching
+
+1. **Coverage**
+   - 原本會發生的 cache misses 中，有多少被 prefetch 消除
+
+   $$
+   \text{Coverage} = \frac{\Delta\text{demand misses}}{\text{Original demand misses}}
+   $$
+
+   - **Aggressive prefetching**：多發出 cache request，可能提高 coverage，但也可能降低 accuracy
+
+2. **Accuracy**
+   - 發出的 prefetch 中，有多少抓到後續 demand access 實際用到的 cache line
+
+   $$
+   \text{Accuracy} = \frac{\text{Prefetches been Used}}{\text{Prefetches request}}
+   $$
+
+   - **Conservative prefetching** 可能提高 accuracy、減少浪費的記憶體頻寬，但 coverage 可能較低。
+
+3. **Timeliness**
+   - demand access 發生時，prefetch 的資料是否已經到達且仍在 cache，隱藏 miss latency
+   - **太早**：可能擠掉其他有用的 cache line，自己也可能在被使用前就遭到替換
+   - **太晚**：demand access 還得等資料，只能隱藏部分 miss latency
+
+#### Software Prefetch
+
+很難做到，因為根本沒有歷史資訊，只能透過 programmer 對 code 的掌握度，但我們還是可以藉由硬體輔助達成，比如說
+- L1/L2/L3 cache 的輔助
+- Compiler 可以做很大彈性的操作，因為所有 programmer 對 compiler 的指示會是 hint 而已，compiler 可以 ignore，當 compiler 覺得 prefetch 是無用的時候就可以塞入 NOP 來省略
+- 因為是硬體支援所以不會有 page faults, traps
+- 會有 Profiling Support
