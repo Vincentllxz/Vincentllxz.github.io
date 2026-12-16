@@ -15,7 +15,7 @@ import Fig from '@/components/Fig.astro'
 
 # Advanced Compiler Optimization
 
-## Vetorization
+## Vectorization
 
 CPU 裡面有一個結構叫做 **SIMD**，是一種 **Data-Level Parallelism (DLP)**，可以同時做同一個運算，比如說要做加法那就每個人都要一起做加法，比如說下圖，一整排 V2, V1 個別的 entry 相加後存入 V0
 
@@ -23,7 +23,7 @@ CPU 裡面有一個結構叫做 **SIMD**，是一種 **Data-Level Parallelism (D
 
 <Fig src="/images/compiler/ch16-advanced-optimization/vector-processing-unit.webp" caption="Vector Processing Unit (VPU)" width={80} />
 
-**Vector lengths** 是衡量平行運算吞吐量的指標，比如說一個 vector regiter size 是 4096 bits 的話，他的 vector length 可以是 64 x 64-bit。RISC-V 比較特別，這套指令集可以做到 4 x int32 ~ 2048 x int32 的 vector length
+**Vector lengths** 是衡量平行運算吞吐量的指標，比如說一個 vector register size 是 4096 bits 的話，他的 vector length 可以是 64 x 64-bit。RISC-V 比較特別，這套指令集可以做到 4 x int32 ~ 2048 x int32 的 vector length
 
 ### Auto-Vectorization
 
@@ -55,7 +55,7 @@ vmul   v3, v1, v2
 vsw    v3, 0(&a)
 ```
 
-假設在執行速度一樣的情況下，speed up 可以來到 4 倍，但跟 loop unrolling 一樣，不整除的時候會出問題，loop unrolling 的情況可以用額外的 if branch 就好，但 vector unit 的設計不允許這種操作，這時候我們就要用 **loop peeling**，直接把不被整除的部分額外用原始的 processor 做
+假設在執行速度一樣的情況下，speedup 可以來到 4 倍，但跟 loop unrolling 一樣，不整除的時候會出問題，loop unrolling 的情況可以用額外的 if branch 就好，但 vector unit 的設計不允許這種操作，這時候我們就要用 **loop peeling**，直接把不被整除的部分額外用原始的 processor 做
 
 ```c
 K = 4 * floor(N/4);
@@ -69,7 +69,7 @@ for (i = K; i < N; ++i)
 
 ### Alignment
 
-剛剛這個情況一樣需要 data 的 alignment，如果 vector length 跨過了 cache boundary 的話一樣會需要重新做 cache，會變慢，假設我們沒辦法保證 alignment 的畫，我們就得用特別的指令
+剛剛這個情況一樣需要 data 的 alignment，如果 vector length 跨過了 cache boundary 的話一樣會需要重新做 cache，會變慢，假設我們沒辦法保證 alignment 的話，我們就得用特別的指令
 
 ```riscv
 vmovdqu   v1, 0(&b)
@@ -90,8 +90,10 @@ a = memalign(32, N*4);
 b = memalign(32, N*4);
 c = memalign(32, N*4);
 
-for (i = 0; i < N; i += 8)
+for (i = 0; N - i >= 8; i += 8)
     a[i:i+8] = b[i:i+8] * c[i:i+8];
+for (; i < N; ++i)
+    a[i] = b[i] * c[i];
 ```
 
 那如果是在 stack 裡面要要求空間的話
@@ -102,32 +104,39 @@ int b[N] __attribute__((aligned(32)));
 int c[N] __attribute__((aligned(32)));
 int a[N] __attribute__((aligned(32)));
 
-for (i = 0; i < N; i += 8)
+for (i = 0; N - i >= 8; i += 8)
     a[i:i+8] = b[i:i+8] * c[i:i+8];
+for (; i < N; ++i)
+    a[i] = b[i] * c[i];
 ```
 
 但這都是要求 programmer 的操作性，Compiler 自己還是有做一些優化，來防止 programmer 沒有做到這件事，又是 **loop peeling**
 
+假設每個 int 佔 4 bytes，`a`、`b`、`c` 的起始位址除以 32 的餘數都一樣，這樣只要 `b[i]` 對齊了，`a[i]` 跟 `c[i]` 也會一起對齊。接下來每次做 8 個，最後剩下不到 8 個就一個一個做
+
 ```c
 // loop peeling part
-// K = 8 - (b % 32) / 4
-K = compute_piters(b, c);
-for (i = 0; i < K; ++i)
+for (i = 0; i < N && (uintptr_t)&b[i] % 32 != 0; ++i)
     a[i] = b[i] * c[i];
 
 // 8 integers at a time
-for (i = K; i < N; i += 8)
+for (; N - i >= 8; i += 8)
     a[i:i+8] = b[i:i+8] * c[i:i+8];
+
+for (; i < N; ++i)
+    a[i] = b[i] * c[i];
 ```
 
 ## Auto-Parallelization for VLIW
 
-**VLIW** 的硬體架構全稱是 Very Long Instruction Word，又叫做 **super scalar**，也就是 multiple issue 的 processor，是一種 **Instruction-Level Parallelism (ILP)**
+**VLIW** 的全稱是 Very Long Instruction Word，跟 **superscalar** 一樣都可以在同一個 cycle 做 multiple issue，利用 **Instruction-Level Parallelism (ILP)**
+
+差別在於 VLIW 是由 compiler 事先把可以一起執行的 operation 打包成一個 instruction word，superscalar 則是由 CPU 在執行時決定哪些 instruction 可以一起 issue
 
 <Fig src="/images/compiler/ch16-advanced-optimization/vliw.webp" caption="VLIW" width={80} />
 
 
-這是一種 **lock-step manner** 架構，只要同時執行的兩個 instruction stage 有任何一個要被 flush 出去，那另外一邊也需要等他
+以上圖這種 **lock-step** 的 pipeline 為例，如果 `load` 因為 cache miss 而 **stall**，同一組的 `mul` 也得一起等。**flush** 則是把 pipeline 裡不該繼續執行的 instruction 丟掉
 
 所以我們只能做 code scheduling，但這種 scheduling 是一個 NP-hard 的問題，所以只能做 approximation 或是一些有 trade-off 的方法
 
@@ -154,14 +163,16 @@ Data Prefetch 需要解決的問題是 load-store 頻率，在 architecture 裡�
 我們可以在 code 裡面透過 programmer 對 code 的熟悉度來標記資訊給 compiler，假設已經知道 `b`, `c` 之後會需要用
 
 ```c
-for (i = 0; i < N; ++i) {
-    prefetch(b[i+20]); 
-    prefetch(c[i+20]);
+for (size_t i = 0; i < N; ++i) {
+    if (N - i > 20) {
+        __builtin_prefetch(&b[i + 20]);
+        __builtin_prefetch(&c[i + 20]);
+    }
     a[i] = b[i] * c[i];
 }
 ```
 
-就不會發生 cache miss，可以大幅減少 **hide memory latency**
+這裡我們提早 20 次 iteration 做 prefetch，只有在 `i + 20` 還在陣列範圍內的時候才會送出 request。假設要用到資料的時候，資料已經搬進 cache 而且還沒被替換掉，就可以 **hide memory latency**，但 prefetch 沒辦法保證每次都會 cache hit
 
 #### Hardware Prefetch
 
