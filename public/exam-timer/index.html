@@ -381,19 +381,19 @@ const RULE_SETS = {
   },
   exam: {
     en: [
-      "! ==Do NOT submit the scratch paper (計算紙).==",
+      "! ==Submit the scratch paper (計算紙) separately. Do NOT put it inside the exam paper!==",
       "Place your backpack near the stage. ::",
-      "No electronic devices and no calculators. ::",
-      "If you need to use the restroom :: Leave your **examination paper (including scratch paper)** and **cellphone** on the stage. If your cellphone is in your backpack, take it out and place it on the stage before leaving.",
+      "Silence your cellphone and keep it in your backpack. No electronic devices (including calculators) on your person. ^^Violators will receive an F for the course.^^ ::",
       "Do NOT use your own scratch paper. ::",
+      "If you need to use the restroom during the exam :: **Leave your examination paper (including scratch paper) and cellphone on the stage before leaving.**",
       "^^No cheating!^^ ::",
     ],
     zh: [
-      "! ==交卷時，不要繳交計算紙！==",
+      "! ==交卷時，|計算紙須單獨繳回，|勿夾於試卷中！==",
       "請將書包放置於|講台附近。 ::",
-      "不得使用任何|電子設備|（包含計算機）。 ::",
+      "手機靜音後|置於書包內，|身上不得有|任何電子設備|（含計算機），|^^違者學期成績|一律為 F 計^^ ::",
       "不得使用|自行攜帶的|計算紙。 ::",
-      "如考試期間|需要上廁所 :: 請先將**考卷（包含計算紙）**及**手機**|放置於講台上。|若手機放在書包內，|也請先取出並|放置於講台上，|再離開教室。",
+      "如考試期間|需要上廁所 :: **請先將考卷（包含計算紙）及手機|放置於講台上，|再離開教室。**",
       "^^嚴禁作弊！^^ ::",
     ],
   },
@@ -447,7 +447,7 @@ const TEXT = {
 };
 
 // ── State (kept only while the page is open — nothing is saved) ───────────
-const LEFT_SCALE = { quiz: 1, exam: 0.85 };  // starting text size of the left column, per rule set
+const LEFT_SCALE = { quiz: 1, exam: 0.65 };  // starting text size of the left column, per rule set
 const S = { lang: "en", ruleset: "quiz", rulesPicked: false, course: "", exam: "", prof: "", leftScale: { ...LEFT_SCALE },
             start: "", end: "", notes: [], notesFor: "", draft: null, running: false };
 const $ = id => document.getElementById(id);
@@ -787,12 +787,27 @@ function commitDraft() {
   renderNotes(true);
 }
 
+// The callout is the headline of the rules: two lines at most. Full screen makes the text larger but
+// not the column wider, so shrink it (never below the rules' own size) rather than let it take a third.
+function fitCallout() {
+  const box = $("callout");
+  box.style.fontSize = "";
+  if (box.hidden) return;
+  const texts = [...box.querySelectorAll(".callrow > span")];
+  const lines = () => Math.max(...texts.map(t => Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight))));
+  for (let fs = 1.3; lines() > 2 && fs > 1;) {
+    fs = Math.round((fs - .02) * 100) / 100;
+    box.style.fontSize = `${fs}em`;
+  }
+}
+
 // Rules column: start level with the "Exam time" heading when it fits; squeeze the spacing, then
 // show only the newest announcements, when it doesn't.
 function layoutLeft() {
   const left = $("left"), inner = $("leftin"), disp = $("display");
   let scale = S.leftScale[S.ruleset];
   disp.style.setProperty("--left-scale", scale);
+  fitCallout();
   disp.classList.remove("compact", "compact2");
   const items = [...$("notes").children];
   items.forEach(li => { li.hidden = false; });
