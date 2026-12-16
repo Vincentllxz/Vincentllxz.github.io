@@ -1,0 +1,627 @@
+---
+title: "NTU-Compiler Ch8 Declaration Processing and Symbol Tables"
+description: "NTU Compiler Design 編譯程式設計:Ch8 Declaration Processing and Symbol Tables"
+publishDate: "2026-12-16 12:00:00"
+tags:
+  - "NTU"
+  - "CSIE"
+  - "Compiler"
+  - "note"
+language: "zh-TW"
+draft: false
+comment: true
+---
+import { Aside } from 'astro-pure/user'
+import Fig from '@/components/Fig.astro'
+
+# Declaration Processing and Symbol Tables
+
+看一下以下的 code，如果我們丟給 parser 你會發現他完全正確，但你會發現一些嚴重問題
+
+1. 重複宣告
+2. Type 不同卻互相 assign
+3. 使用未宣告的變數 `b`
+4. function 回傳值錯誤
+
+```c
+struct T1 { int a, b, c; };
+struct T2 { int a, b, c; };
+
+void main() {
+    int a; int a;
+    struct T1 A, B;
+    struct T2 C, D;
+
+    b = 100;
+    A = B; C = B;
+
+    return 0;
+}
+```
+
+上面的問題，我們全都能用 **Symbol table** 跟其他技巧來解決，接下來的章節都會圍繞著這個東西展開
+
+
+## Symbol table
+
+基本上就是一個 **declared name 的 database**，但裡面要記錄額外的東西，我們統稱叫做 **Attribute**
+- **Class**: type, variable, function, label
+- **Type**
+- **Scope**
+- **Memory Address** (code gen)
+- **Access Attribute** (code gen)
+
+建立 Symbol table 的過程我們稱作 **Collected**，會在 declare 的時候進行，而某個 name 被用在 Statement 裡面的時候會進行 **Check**
+
+<Fig src="/images/compiler/ch08-symbol-tables/ast-and-semantic-action.webp" caption="Abstract Syntax Tree and Semantic Action" width={80} />
+
+## Scoping
+
+這裡有個簡化版 symbol table 例子：
+
+
+```c
+int f (float h1, float h2, float h3);
+void g (int a)
+{
+    int w = 0, x;
+    {
+        float x = 1.0f, z[100][10] = {0};
+        f(x, w, z[0][0]);
+    }
+}
+```
+
+建立出來的 Symbol table 長這樣
+
+<Fig src="/images/compiler/ch08-symbol-tables/symbol-table.webp" caption="Symbol Table" width={80} />
+
+
+從剛剛的例子我們可以看到，有兩個名字一樣的宣告語法，我們應該要使用哪一個就要用 **Scoping** 來解決，Scope 就是用某種方法來**限定 variable, function 作用的地方**
+
+### Static Scoping
+
+Static 的意思就是在 Compile Time 我們就可以得知的 Scoping，比如說在 C 語言裡面會使用 `{}` 來限定 Scope
+
+因為 C 語言允許巢狀結構，所以使用 **closest containing scope** 來訂下規則，也就是我們用包含他，且離他最近的那個 scope 的 symbol table entry 來當作這個 symbol 的 information
+
+比如說我們不能在同一個 block 裡面寫兩次 `int x;`，但在 C 裡面，同一個 function 可以有多次相容的 declaration。有些 PL 還允許 **Function Overloading**，比如說同名的 function 可以有不同的 parameter types
+
+標準 C 允許我們在一個 function 裡面宣告另一個 function，但不能在裡面定義另一個 function。其他 language 可能會有 nested function，需要額外處理
+
+### Dynamic Scoping
+
+```c
+#include <stdio.h>
+
+int x = 10;
+
+void f(void) {
+   printf("%d\n", x);
+}
+
+int main(void) {
+   int x = 20;
+   f();
+}
+```
+
+以上這個例子，C 用的是 static scoping，所以從 `f` 定義的地方往外找，會讀到 global variable `x`，輸出 `10`。但假設我們用 **Dynamic scoping**，就會沿著 call stack 往回找最近的那個 `x`，這時候會找到 caller `main` 裡面的 `x`，輸出 `20`
+
+### Symbol Table Interface
+
+建立並且維護一個 scope 通常會用以下的 function
+- **`OpenScope()`** 開啟一個新的 scope
+- **`CloseScope()`** 把這個結束的 scope 關掉，回到上一個 scope
+- **`EnterSymbol(name, type)`** 把某個 symbol 放進 symbol table
+- **`RetrieveSymbol(name)`** 找到某個 symbol 並且拿到他的 info
+- `DeclaredLocally(name)` 不一定需要
+
+#### Visibility Rule
+
+可閱讀到的 variable information (symbol table entry) 除了 current scope 之外還有所有 **open scope**，而相同名字就會用 **closest containing scope** 當作基準。當我們要做新的 declaration 的時候，只能在 current scope 新增
+
+以下就是一個符合規則的 scope example，我們可以很輕易判斷他是 **open** 還是 **closed**，當我們用 stack 把上括號給 `pop()` 出去的時候就是 close scope，`push()` 進去的時候就是 open
+
+<Fig src="/images/compiler/ch08-symbol-tables/scope-example.webp" caption="Scope Example" width={80} />
+
+要注意 function 的 scope，function 的 argument 的 scope 是算在新的 scope 裡面的，也就是在 parse 這些 argument 之前要先做 `scope++` 的 semantic action
+
+<Fig src="/images/compiler/ch08-symbol-tables/scope-for-function-argument.webp" caption="Scope for function argument" width={80} />
+
+
+### Symbol Table Organization
+
+#### One Big table
+
+用一個 hash table 去 maintain 他，在 `OpenScope()` 的時候增加 depth，遇到 declaration 就用 `EnterSymbol()` 對名字做 hash，插入對應的 entry，在 `CloseScope()` 的時候把這一層的 node 刪除
+
+每個 node 需要額外記錄一個 **depth** 的數字，也就是紀錄他是在第幾層的 scope 裡面的數字，觀察例子裡，C 裡面的 `i`, `k`, `n` 因為 C scope 在 A scope 裡面，所以他們的 `depth = 2`，做 `close()` 的時候就可以按照這個數字做清除
+
+<Fig src="/images/compiler/ch08-symbol-tables/one-big-table.webp" caption="One big table" width={80} />
+
+但這樣的 implementation 在刪除的時候要 traverse，很麻煩
+
+#### Many Small Tables
+
+每開一個 scope 就把一張新的 table 放進 stack，當 `close()` 的時候我們就可以直接 `pop()` 掉就好了。但要找一個名字的時候，得從最內層的 table 一層一層往外找，最差的情況下每張 table 都要查一次
+
+<Fig src="/images/compiler/ch08-symbol-tables/many-small-tables.webp" caption="Many small table" width={80} />
+
+
+#### Modern Implementation
+
+現代使用的 Symbol table 更加複雜，但也可以解決上述問題，我們多維護很多 list，大致結構像以下這樣
+
+<Fig src="/images/compiler/ch08-symbol-tables/modern-symbol-table.webp" caption="Modern symbol table" width={90} />
+
+每個 node 都有三個 entry 分別是
+- **`H` (Hash)**：指向同一個 hash bucket 裡的下一個 node
+- **`L` (Level)**：指向同一個 scope 裡的下一個 node
+- **`V` (Var)**：指向外層被遮蓋的同名 declaration，看圖上的例子就是內層的 `float x` 是在當前的 closest containing scope 裡宣告的，當這個 scope 關閉時要快速找到上層的 `int x` 所以需要多做一個 pointer
+
+右邊的 Scope Display 就會指向每層 level 的第一個 element
+
+實際的 `struct` 會長這樣
+
+```c
+struct symtab {
+    char *name;
+    int scope;	    /* or store the VAR info */
+    int level;	    /* threads symbols in the same scope */
+    Type type;	    /* tag -> what type is it? */
+    union {
+        ARRAY_desc   *array_rec;
+        FUNC_desc    *func_rec;
+        STRUCT_desc  *struct_rec;
+    } symtab_urec;
+    struct symtab *next;
+};
+
+struct symtab *hashtable[ TABLE_SIZE ];
+```
+
+歷史上，這些 implementation 都有人在用
+
+- Unordered list
+- Ordered list: binary search
+- Binary search tree
+- Hash tables
+
+### Name Space
+
+儲存 identifier 的時候並不需要把他的完整名字都存在 symbol table 裡面，因為名字有長有短，如果每個 entry 都預留最長的 identifier 需要的空間，就會浪費很多記憶體，為了解決這個問題，設計出了 **name space**
+
+我們去維護一個 string，裡面記錄真正的變數名稱，然後用很多個 `struct` 去紀錄每個變數的位置以及名稱長度，並且維持一個 index，放到 symbol table 裡面的時候我們**只用 index 而不是名字**，這樣就可以減少記憶體浪費
+
+<Fig src="/images/compiler/ch08-symbol-tables/name-space.webp" caption="Name Space" width={80} />
+
+最後把這些 node 都疊在一起紀錄 index 跟長度。如果把 string table 分成好幾段，我們就可以用 **selector** 選擇 segment，再用 offset 跟長度取出名字
+
+<Fig src="/images/compiler/ch08-symbol-tables/segmented-name-space-index.webp" caption="Segmented Name Space Index" width={90} />
+
+
+### Extension
+
+#### `struct` in C
+
+```c
+struct A {
+    int a, b;
+    float c;
+    double d;
+    struct B { int a; } e;
+};
+```
+
+要處理這種形式的 code 我們有很多種解決方法
+1. 每個 struct 有獨立的 symbol table
+2. 給每個 struct 一個獨立的 ID，用 `(struct ID, field name)` 當作 key，這樣就算把所有 member 都 insert 到同一張 hash table，也可以分辨 `struct A` 跟 `struct B` 裡面的兩個 `a`
+
+#### Example
+
+1. C 語言是接受這種設定的，我們可以直接使用在 `struct` 裡面宣告的 `struct`，但到 C++ 裡面要用 `S::T` 才能用
+
+```c
+struct S {
+    struct T { int a; int b; } x;
+    double z1, z2, z3;
+    struct T y;
+};
+
+struct T xyz;
+```
+
+2. 這時候已經看得到 `struct S` 這個 tag 了，但在右大括號之前，`struct S` 還是 incomplete type，我們還不知道他的大小，所以不能直接把 `struct S` 放在自己裡面
+
+```c
+struct S {
+    struct S next;
+    int a;
+    ...
+};
+```
+
+3. 不能用同一個名字
+
+```c
+struct S {
+    struct S {int a;int b;} x;
+    ...
+};
+```
+
+4. 這個是可以的，因為 pointer 的大小是固定的，parser 有辦法知道
+
+```c
+struct S {
+    int a;
+    struct S *next;
+    ...
+};
+```
+
+
+#### Array
+
+假設我們要宣告一個 array
+
+```c
+float Arr[100][200][30];
+```
+
+前面已經說過如果有 `expr` 在 dimension 裡面的話要用 `cexpr` 做 rule cloning，最終規則應該會長這樣
+
+```bison
+var_list :  id
+         | var_list ',' id
+         | var_list ',' id dim_decl {
+                addtype($3, scope, current_type, $4);
+            }
+         | id dim_decl {
+                addtype($1, scope, current_type, $2);
+            };
+```
+
+而裡面的 `dim_decl` 可以用遞迴的方式一維一維往後吃。假設 `DimInfo` 裡面有一個 `n` 紀錄目前有幾維，還有一個 `dimsize[MAX_DIM]` 紀錄每一維的大小
+
+```bison
+%union {
+    int value;
+    DimInfo *dims;
+}
+%token <value> NUM
+%type <value> cexpr
+%type <dims> dim_decl
+%destructor { free($$); } dim_decl
+%left '+'
+%left '*'
+%%
+dim_decl
+    : '[' cexpr ']' {
+        if ($2 <= 0) {
+            yyerror("Invalid array dimension");
+            YYERROR;
+        }
+        $$ = malloc(sizeof(DimInfo));
+        if (!$$) YYABORT;
+        $$->n = 1;
+        $$->dimsize[0] = $2;
+    }
+    | dim_decl '[' cexpr ']' {
+        if ($3 <= 0 || $1->n >= MAX_DIM) {
+            yyerror("Invalid array dimension");
+            free($1);
+            YYERROR;
+        }
+        $$ = $1;
+        $$->dimsize[$$->n++] = $3;
+    };
+
+cexpr : NUM             { $$ = $1; }
+      | cexpr '+' cexpr { $$ = $1 + $3; }
+      | cexpr '*' cexpr { $$ = $1 * $3; }
+      ;
+```
+
+比如說 `Arr[100][200][30]`，吃到 `[100]` 的時候先配置空間，之後每吃到一個 `[cexpr]` 就用 `$$ = $1` 沿用前面記錄的資料，最後 `n = 3`，`dimsize` 裡面依序是 `100, 200, 30`
+
+第二種方法是先建立 AST，然後開始搜集 dimension。這時候 `dim_decl` 回傳的是一串 `DIM_DECL` node，每個 node 的 child 就是那一維的 `cexpr`
+
+```bison
+Var_list
+    : ID dim_decl {
+        $$ = MakeFamily(ARRINFO, MakeIdNode($1), $2);
+    }
+    | Var_list ',' ID dim_decl {
+        $$ = MakeSiblings($1, MakeFamily(ARRINFO, MakeIdNode($3), $4));
+    };
+```
+
+```c
+Type_Array *collect_dims(AST_Node *id_node) {
+    Type_Array *arrinfo = malloc(sizeof(Type_Array));
+    if (!arrinfo) return NULL;
+    arrinfo->dim = 0;
+
+    AST_Node *temp = id_node->sibling;
+    while (temp && temp->type == DIM_DECL) {
+        int dim_number = do_cexpr(temp->child);
+
+        if (dim_number <= 0 || arrinfo->dim >= MAX_DIM) {
+            free(arrinfo);
+            error_msg();
+            return NULL;
+        }
+
+        arrinfo->dim_limit[arrinfo->dim++] = dim_number;
+        temp = temp->sibling;
+    }
+    return arrinfo;
+}
+```
+
+<Fig src="/images/compiler/ch08-symbol-tables/array-information-node.webp" caption="array information node" width={60} />
+
+#### Parameter List
+
+假設我們正在宣告一個 function，那他的 argument 必須要可以被 parse 成一串，而不應該被分開處理，這時候我們就需要
+
+```bison
+param_list
+    : param {
+        $$ = create_list($1);
+    }
+    | param_list ',' param {
+        $$ = merge_list($1, $3);
+    };
+```
+
+最終 argument 就會被串成一個 list `[int a, int b, float c]`
+
+#### Overloading
+
+一個變數的名字，有可能有多個不同的 implementation 或是不同的 variable, function 都叫這個名字
+
+```pascal
+f(a, b):
+    f := f(0, 1) + 1
+```
+
+這是一個 Pascal 的例子，這裡的 `f` 一個是 function name，另一個是 return value，這也需要被 handle
+
+#### Forward References
+
+C 語言裡面沒有，但舉個例子
+
+```
+type T = integer;
+procedure foo;
+    type P = *T;
+        T = real;
+```
+
+上面這個 code，雖然上面有宣告 `T` 是 integer 但其實 `P` 吃到的宣告是在他後面的 `real`，也就是說他可以在很後面才宣告他應該的 type，因為這裡已經換了一個 scope 了，我們可能可以在 parse 完之後再修復
+
+## Type Checking
+
+以下情況我們必須檢查
+1. 一個 object 必須恰好被定義一次
+2. Operator 只能作用於型別相容的 operands
+3. De-reference 只能作用於 pointer
+4. Indexing 要符合語言的規則，比如說 C 裡面 pointer 也可以做 indexing，`p[i]` 等價於 `*(p + i)`
+5. Call function 時，必須提供正確數量與型別的 arguments
+
+我們都可以用剛剛建立的 symbol table 做檢查
+
+### Static and Dynamic Type Checking
+
+與前面相同分成 compile time 的 checking 還是 runtime 的 checking
+- **Static Type Checking**：比如說我們在 C 裡面寫 `1.0 % 2.0`，因為 `%` 的兩個 operand 都必須是整數型別，所以在 compile time 就會報錯
+- **Dynamic Type Checking**：比如說 Python 裡面有一個 function `def f(x): return x + 1`，當我們呼叫 `f("hello")`，執行到 `"hello" + 1` 的時候才會發生 `TypeError`
+
+### Type checking of Expression (AST)
+
+我們需要做以下事情
+
+```c
+void CheckExpr(AST_Node* exprNode) {
+    AST_Node* leftop = exprNode->child;
+    AST_Node* rightop = leftop->rightSibling;
+    if (leftop->datatype != rightop->datatype) {
+        // Type Conversion or Error Handling
+    }
+}
+```
+
+沿著左邊跟右邊做 traverse，最後 Check 完整個 AST
+
+### Type Conversion
+
+剛剛有看到 `if (leftop->datatype != rightop->datatype)` 這個 if statement 就是在判斷型別是否一致，若不一致我們需要做 **Type Conversion** 或是報錯，type conversion 可以分成 **Implicit**, **Explicit**
+- **Implicit Conversion**：比如說 `int` to `float` 的 conversion 可以直接在 expression 中做，這種 conversion 又叫做 **coercion**。但這樣有可能會損失精度，比如說 `16777217` 就沒辦法用 IEEE 754 的 32-bit `float` 精確表示
+- **Explicit Conversion**：又叫做 **cast**，直接在 variable 前面加上 `(type)` 做到強制轉型
+
+#### Implicit conversion of constants
+
+Compiler 可以在 compile time 就直接把
+```c
+float X[10];
+for (int i = 0; i < n; i++) {
+    X[i] = 1;
+}
+```
+
+
+裡面的 constant 直接轉換成
+```c
+float X[10];
+for (int i = 0; i < n; i++) {
+    X[i] = 1.0f;
+}
+```
+
+可以大幅增加 runtime 速度
+
+### Type Equivalence
+
+從某些 basic type 衍生出來的 expression 就叫做一個 **type expression**，比如說一個 `struct` 是一種 type expression，array of integer 也是一種 type expression
+
+我們要討論這個問題是因為我們需要知道 **Equivalence of Type Expression**
+- **Name Equivalence**：兩個 Type name 要一樣才是同樣的 type
+- **Structural Equivalence**：兩個 type 的內容完全一模一樣，結構上完全一模一樣的 basic type
+
+現代的語言通常會使用 **name equivalence**
+1. Structural equivalence 很難 Implement
+2. 在做判別的時候更快
+3. Aliasing analysis（兩個不同的 variable 是否碰到同一塊記憶體）更快，可以先判斷 pointer 指向的型別跟 variable 是不是同 type
+
+### Aliasing Analysis
+
+Compiler 可以透過一些 type checking 來加速 Aliasing Analysis 的過程，也就是判斷不同的 variable 是否指向同一塊 memory，來做出更好的 Optimization，假設我們有以下的 code
+
+```c
+a = f(x);
+*p = b;
+c = a + c;
+```
+
+舉例兩種 optimization 問題
+1. **Register Allocation**：如果 `p` 指向 `a`，那 `*p = b` 就會修改 memory 裡面 `a` 的值，原本 register 裡面的值就可能過期了。假設 compiler 沒辦法確定 `*p` 跟 `a` 會不會 alias，第三行就可能需要重新從 memory load `a`
+2. **Code Scheduling**：第三行的 `c` 需要先確定他跟 `*p` 不會 alias，才能把 load `c` 這個指令 reschedule 到 `*p = b` 前面，通常會增加效率
+
+那 `*p` 跟 `a` 的 type 不同就一定不會 alias 嗎？這要看語言的 aliasing rules，比如說 C 允許我們用 `unsigned char *` 去存取一個 `int` 的每個 byte
+
+```c
+int a = 100;
+unsigned char *p = (unsigned char *)&a;
+*p = 0;
+```
+
+這裡 `*p` 的 type 是 `unsigned char`，但寫入的位置就在 `a` 佔的記憶體裡面
+
+<Aside type="note" title="Efficient Test for Structural Inequivalence">
+
+假設我們想要快速排除沒有 structural equivalence 的兩個 type，那我們可以用「編碼」的方式快速判斷
+
+我們幫 basic type 編號
+- `boolean`: `0`
+- `char`: `1`
+- `integer`: `2`
+- `real`: `3`
+
+其他的 type constructor
+- none: `0`
+- pointer: `1`
+- array: `2`
+- freturns: `3`
+
+以下幾個例子
+- `char`：`0001` 表示是一個純 `char`
+- `freturns(char)`：`0031` 可能會長
+    ```c
+    char f(void) { return 'A'; }
+    ```
+- `pointer(freturn(char))`：`0131`
+    ```c
+    char f(void) { return 'A'; }
+
+    char (*p)(void) = f;
+    ```
+- `array(pointer(freturn(char)))`：`2131`
+    ```c
+    char f(void) { return 'A'; }
+    char g(void) { return 'B'; }
+
+    char (*table[2])(void) = { f, g };
+    /* table[0]() will call f, table[1]() will call g */
+    ```
+
+要注意的是，encoding 不同就可以直接判斷兩個 type 不等價，但 encoding 相同還不能確定他們等價。比如說 `int a[3]` 跟 `int b[4]` 都會被編碼成 `0022`，但他們的 array size 不一樣，所以還是要進一步做 recursive comparison
+
+</Aside>
+
+## Value Numbering
+
+### Graph for Expression
+
+做完 checking 我們還可以在 semantic action 動手腳做 optimization，假設我們有這樣一段 code
+
+```c
+x = A + B * C;
+...
+y = A + B * C;
+```
+
+我們該如何確定 `A`, `B`, `C` 在中間沒有被改動，如果沒被改動過，那我們可以直接用 register 裡面的值做 assign 加速整段 code，所以我們需要一種快速比對 expression 的方法，假設我們有以下 expression：
+
+$$
+A + (B \times C) + (B \times C \times A) - B
+$$
+
+Expression 表示成這樣以下的 graph，那理論上可以利用 graph 的性質，在 node 上多加一點 information，加速整個 comparison 的速度，這方法就叫 value numbering
+
+<Fig src="/images/compiler/ch08-symbol-tables/tree-and-dag.webp" caption="Tree and DAG for expression" />
+
+### Procedure of Value Numbering
+
+假設我們想表示 `I := I + 10` 那 compiler 會維護一張 node table，大概長以下這樣
+
+<Fig src="/images/compiler/ch08-symbol-tables/node-table.webp" caption="Node table" width={70} />
+
+- `node[1]` 表示這個 node 是一個 `id` 要去 symbol table 裡面找
+- `node[2]` 表示 node 是一個 `num` constant，數字是 10
+- `node[3]` 表示 node 是一個 signature `<+, 1, 2>`，表示要把 `node[1]` 跟 `node[2]` 加起來
+- `node[4]` 表示 node 是一個 signature `<:=, 1, 3>` 表示要把 `node[3]` 的值 assign 給 `node[1]` 的這個 `id`
+
+假設每個 node 都存在同一個陣列裡，我們幫每一個 node 都編一個 index，我們叫他 **Value number**，再用以下形式來表示每個 operator  node，我們稱為 **signature**
+
+$$
+\langle \texttt{operator},\ l\texttt{-child},\ r\texttt{-child} \rangle
+$$
+
+透過這種結構，我們就可以在這個 array 裡面做 search，找到 $\langle \texttt{op},\ \texttt{l},\ \texttt{r} \rangle$ 就 return 他的 value number，沒有的話就 create a new node，但搜尋很麻煩，實務上我們會用一張 **hash table** 來加速搜尋
+
+<Fig src="/images/compiler/ch08-symbol-tables/hash-table.webp" caption="hash table" width={70} />
+
+假設我們連續做兩次 `I := I + 10`，第二次能不能直接拿第一次的結果來用？
+
+```c
+I = I + 10;
+I = I + 10;
+```
+
+第一次的 signature 是 `<+, 1, 2>`，得到的 value number 是 `3`。做完 assignment 之後，`I` 目前的 value number 就要更新成 `3`，所以第二次的 signature 會變成 `<+, 3, 2>`。雖然兩行 code 長得一模一樣，第二次拿來做加法的 `I` 已經是新的值了
+
+<Aside type="tip" title="Example">
+
+假設我們需要計算
+$$
+(A+B\times C) - D \times (A+B \times C)
+$$
+
+- `A`, `B`, `C` 在 entry 4, 5, 6
+- `B * C` 第一次被 reduce，create 一個新的 node 在 entry 15
+- `A + B * C` 第一次被 reduce，create 一個新的 node 在 entry 16
+
+當後半段的 `A + B * C` 被 parser reduce 的時候，我們就可以直接拿 $\langle \texttt{*},\ \texttt{5},\ \texttt{6} \rangle$, 和 $\langle \texttt{+},\ \texttt{4},\ \texttt{15} \rangle$ 來用
+
+<Fig src="/images/compiler/ch08-symbol-tables/hash-table-with-value-numbering.webp" caption="Hash table with value numbering" width={70} />
+
+</Aside>
+
+寫成 bison code 大概會長這樣，`intern_id()` 會查這個變數目前的 value number，`intern_op()` 則用 operator 跟左右兩邊的 value number 組出 signature，找到相同的就回傳原本的 value number，找不到才建立新的 node
+
+```bison
+%token ID
+%left '+' '-'
+%left '*'
+%%
+expr
+    : ID            { $$ = intern_id($1); }
+    | '(' expr ')'  { $$ = $2; }
+    | expr '+' expr { $$ = intern_op('+', $1, $3); }
+    | expr '-' expr { $$ = intern_op('-', $1, $3); }
+    | expr '*' expr { $$ = intern_op('*', $1, $3); }
+    ;
+```
