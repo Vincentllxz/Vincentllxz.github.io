@@ -447,7 +447,10 @@ const TEXT = {
 };
 
 // ── State (kept only while the page is open — nothing is saved) ───────────
-const LEFT_SCALE = { quiz: 1, exam: 0.65 };  // starting text size of the left column, per rule set
+// Starting text size of the left column, per rule set, in a window and in full screen (where the text is
+// larger but the column no wider). Each of the four remembers its own + / − while the page is open.
+const LEFT_SCALE = { quiz: 1, "quiz.fs": 1, exam: 0.85, "exam.fs": 0.65 };
+const scaleKey = () => S.ruleset + (document.body.classList.contains("fs") ? ".fs" : "");
 const S = { lang: "en", ruleset: "quiz", rulesPicked: false, course: "", exam: "", prof: "", leftScale: { ...LEFT_SCALE },
             start: "", end: "", notes: [], notesFor: "", draft: null, running: false };
 const $ = id => document.getElementById(id);
@@ -705,7 +708,7 @@ function renderStatic() {
         ? `<span class="pair"><button type="button" data-key="+"><kbd>+</kbd></button>` +
           `<button type="button" data-key="-"><kbd>−</kbd><span>${esc(what)}</span></button></span>`
         : `<button type="button" data-key="${k}"><kbd>${k}</kbd><span>${esc(what)}</span></button>`).join("")}</div>`;
-  $("display").style.setProperty("--left-scale", S.leftScale[S.ruleset]);
+  $("display").style.setProperty("--left-scale", S.leftScale[scaleKey()]);
   renderNotes(true);
   fit();
 }
@@ -805,7 +808,7 @@ function fitCallout() {
 // show only the newest announcements, when it doesn't.
 function layoutLeft() {
   const left = $("left"), inner = $("leftin"), disp = $("display");
-  let scale = S.leftScale[S.ruleset];
+  let scale = S.leftScale[scaleKey()];
   disp.style.setProperty("--left-scale", scale);
   fitCallout();
   disp.classList.remove("compact", "compact2");
@@ -878,6 +881,7 @@ new ResizeObserver(() => fit()).observe($("display"));
 function syncFullscreen() {
   const full = !!(document.fullscreenElement || document.webkitFullscreenElement);
   document.body.classList.toggle("fs", full);
+  if (S.running) layoutLeft();  // full screen has its own left-column size
 }
 document.addEventListener("fullscreenchange", syncFullscreen);
 document.addEventListener("webkitfullscreenchange", syncFullscreen);
@@ -913,9 +917,9 @@ function action(key) {
     }
     case "Q": backToSetup(); break;
     case "+": case "-": case "0": {
-      const now = S.leftScale[S.ruleset];
-      const next = key === "0" ? LEFT_SCALE[S.ruleset] : Math.round((now + (key === "+" ? .1 : -.1)) * 100) / 100;
-      S.leftScale[S.ruleset] = Math.min(1.6, Math.max(.5, next));
+      const k = scaleKey(), now = S.leftScale[k];
+      const next = key === "0" ? LEFT_SCALE[k] : Math.round((now + (key === "+" ? .1 : -.1)) * 100) / 100;
+      S.leftScale[k] = Math.min(1.6, Math.max(.5, next));
       applyLeftScale(true);
       break;
     }
@@ -925,8 +929,8 @@ function action(key) {
 let tipTimer = null, themeTimer = null;
 function applyLeftScale(announce) {
   layoutLeft();
-  const full = S.leftShown < S.leftScale[S.ruleset];
-  if (full) S.leftScale[S.ruleset] = S.leftShown;  // + past what fits does nothing
+  const full = S.leftShown < S.leftScale[scaleKey()];
+  if (full) S.leftScale[scaleKey()] = S.leftShown;  // + past what fits does nothing
   if (!announce) return;
   const tip = $("tip");
   tip.textContent = (full ? T().leftMax : T().leftSize)(Math.round(S.leftShown * 100));
