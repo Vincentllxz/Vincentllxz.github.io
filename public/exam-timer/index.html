@@ -7,7 +7,9 @@
 <meta name="author" content="Yun-Sheng (Vinsong) Hu">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" onload="window.mathReady && mathReady()"></script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23888' stroke-width='3'/%3E%3Cpath d='M16 9v8l5 3' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="https://vinsong.csie.org/favicon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://vinsong.csie.org/favicon/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://vinsong.csie.org/favicon/favicon-16x16.png">
 <style>
 :root {
   /* Apple's near-black ink and greys on white. Hierarchy comes from size, weight and grey, not from boxes. */
@@ -101,20 +103,70 @@ b, strong { font-weight: 600; }
 .preview .callrow { gap: 6px; }
 .preview ol { margin: 0; padding-left: 1.3em; }
 .preview li::marker { color: var(--faint); }
-/* editing the rules: plain text, one rule per line, previewed above as it is typed */
+/* editing the rules: a small word processor; each rule is edited where it stands, looking as it will on the display */
 .ruletools { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 10px; color: var(--dim); font-size: 14px; }
 button.link { border: 0; background: none; padding: 0; color: var(--accent); font-size: 14px; font-weight: 500; cursor: pointer; }
 button.link:hover { text-decoration: underline; }
 button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-.ruleedit { margin-top: 10px; }
-.ruleedit textarea {
-  display: block; width: 100%; min-height: 8.5em; field-sizing: content; resize: vertical;
-  padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fill); color: var(--fg); outline: none;
-  font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, var(--sans); transition: box-shadow .2s;
+.ruleedit { margin-top: 14px; }
+.rtebox { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.rtebar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 5px; border-bottom: 1px solid var(--line); }
+.rtebar button {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: none;
+  color: var(--fg2); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s;
 }
-.ruleedit textarea:focus { box-shadow: 0 0 0 2px var(--accent); }
+.rtebar button:hover:not(:disabled) { background: var(--fill); color: var(--fg); }
+.rtebar button[aria-pressed="true"] { background: var(--fill); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+.rtebar button:disabled { opacity: .3; cursor: default; }
+.rtebar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rtebar .ico { font-size: 15px; font-weight: 700; line-height: 1.1; padding: 0 1px; }
+.rtebar .ico-red { color: var(--alert); }
+.rtebar .warn { width: 15px; height: 15px; margin: 0; }
+.rtebar .sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.rtebar .grow { flex: 1; min-width: 8px; padding-right: 4px; color: var(--dim); font-size: 13px; text-align: right; }
+.rtebar .iconbtn { padding: 0 7px; }
+.rtebar .iconbtn svg { width: 17px; height: 17px; }
+.rte { padding: 12px 8px 10px 14px; font-size: 16px; line-height: 1.6; }
+.rtecalls { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.rtecalls:empty { display: none; }
+.blk { display: grid; gap: 8px; align-items: baseline; }
+.rtecalls .blk { grid-template-columns: auto 1fr auto; align-items: start; color: var(--fg); font-weight: 600; }
+.rterules { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: rule; }
+.rterules .blk { grid-template-columns: 1em 1fr auto; counter-increment: rule; }
+.rterules .blk::before { content: counter(rule); color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+.txt {
+  position: relative; min-width: 0; min-height: 1lh; padding: 1px 6px; margin: -1px 0 -1px -6px; border-radius: 6px; outline: none; cursor: text;
+  white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg2); transition: background-color .15s;
+}
+.txt:hover { background: var(--fill); }
+.txt:focus { background: var(--fill); box-shadow: 0 0 0 1px var(--line); }
+.txt b { color: var(--fg); }
+.rtecalls .txt { color: var(--fg); }
+.txt.empty::before { content: attr(data-ph); position: absolute; left: 6px; top: 1px; color: var(--faint); font-weight: 400; pointer-events: none; }
+.more {
+  display: grid; place-items: center; align-self: start; width: 24px; height: 26px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--faint); cursor: pointer; opacity: 0; transition: opacity .15s, background-color .15s;
+}
+.blk:hover .more, .blk:focus-within .more, .more[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) { .more { opacity: 1; } }
+.more:hover, .more[aria-expanded="true"] { background: var(--fill); color: var(--fg); }
+.more svg { width: 16px; height: 16px; }
+.rtemenu {
+  position: absolute; z-index: 5; display: grid; min-width: 9.5em; padding: 4px; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .14);
+}
+.rtemenu button {
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 0; border-radius: 6px; background: none;
+  color: var(--fg); font-size: 14px; text-align: left; cursor: pointer;
+}
+.rtemenu button:hover:not(:disabled), .rtemenu button:focus-visible { background: var(--fill); outline: none; }
+.rtemenu button:disabled { opacity: .35; cursor: default; }
+.rtemenu .danger { color: var(--red); }
+.rtemenu svg { width: 14px; height: 14px; color: var(--dim); }
+.rtemenu .danger svg { color: inherit; }
+.rteadd { margin-top: 10px; font-size: 15px; }
 .ruleedit .help { margin: 8px 0 0; color: var(--dim); font-size: 13px; line-height: 1.65; }
-.ruleedit code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, var(--sans); color: var(--fg); background: var(--fill); padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
+.ruleedit kbd { font: 500 12px var(--sans); padding: 0 5px; border-radius: 4px; color: var(--fg2); background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
 .remind input { width: 2.9em; }
 .remind .word { color: var(--dim); font-size: 16px; }
 .actions {
@@ -233,7 +285,7 @@ button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .compact2 .notes { gap: 0; }
 
 .above { align-self: end; display: flex; flex-direction: column; align-items: center; padding-bottom: calc(var(--row) * 2); }
-.below { align-self: start; display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--row) * 2); }
+.below { align-self: start; display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--row) * 1.6); }
 .tlabel { color: var(--dim); font-size: .72em; font-weight: 600; letter-spacing: .015em; margin-bottom: var(--row); }
 .range, .clock { font-family: var(--digits); font-stretch: 88%; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: .8; }
 .range { font-size: var(--range-fs, 2em); font-weight: 300; color: var(--fg2); letter-spacing: -.01em; }
@@ -250,14 +302,17 @@ button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 @keyframes digit-in { from { opacity: 0; transform: translateY(.28em); filter: blur(.03em); } }
 .bar { height: calc(var(--row) * .24); width: var(--clock-w, 20em); background: var(--track); border-radius: 99px; position: relative; overflow: hidden; }
 .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--fg); border-radius: 99px; transition: width .6s linear, background-color .4s; }
+.bar { margin-bottom: var(--row); }  /* on the bar, so the gap stays put when the reminder grows */
 .status {
-  margin-top: calc(var(--row) * 1.3); padding: .3em 1.2em; border-radius: 980px;
+  width: max-content; white-space: nowrap; padding: .3em 1.2em; border-radius: 980px; font-variant-numeric: tabular-nums;
   color: var(--dim); font-weight: 500; transition: background-color .4s, color .4s;
 }
 .soon .bar i { background: var(--orange); }
 .final .bar i, .over .bar i { background: var(--red); }
-.soon .status { background: var(--orange); color: var(--on-orange); font-weight: 600; }
-.final .status, .over .status { background: var(--red); color: var(--on-red); font-weight: 600; }
+/* the orange and red reminders are twice the size of the text (fitStatus makes them smaller if they would not fit) */
+.soon .status, .final .status, .over .status { font-size: 2em; line-height: 1.3; font-weight: 600; }
+.soon .status { background: var(--orange); color: var(--on-orange); }
+.final .status, .over .status { background: var(--red); color: var(--on-red); }
 .measure { position: absolute; visibility: hidden; white-space: nowrap; left: -9999px; top: 0; }
 
 /* ── Key guide (hidden in full screen) ─────────────────────────────────── */
@@ -343,7 +398,28 @@ button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
           <span id="rulesEdited" hidden><span data-t="edited"></span> · <button type="button" class="link" id="resetRules" data-t="resetRules"></button></span>
         </div>
         <div class="ruleedit" id="ruleEdit" hidden>
-          <textarea id="rulesText" spellcheck="false" aria-label="rules"></textarea>
+          <div class="rtebox">
+            <div class="rtebar" id="rteBar" role="toolbar">
+              <button type="button" data-fmt="b" aria-pressed="false"><b class="ico">B</b><span data-t="fmtBold"></span></button>
+              <button type="button" data-fmt="red" aria-pressed="false"><span class="ico ico-red">A</span><span data-t="fmtRed"></span></button>
+              <button type="button" data-fmt="hl" aria-pressed="false"><span class="ico hl">A</span><span data-t="fmtHl"></span></button>
+              <span class="sep" aria-hidden="true"></span>
+              <button type="button" data-fmt="pin" aria-pressed="false" id="rtePin"><span data-t="fmtPin"></span></button>
+              <span class="grow" id="rteMsg" role="status"></span>
+              <button type="button" class="iconbtn" id="rteUndo"></button>
+              <button type="button" class="iconbtn" id="rteRedo"></button>
+            </div>
+            <div class="rte" id="rte">
+              <div class="rtecalls" id="rteCalls"></div>
+              <ol class="rterules" id="rteRules"></ol>
+              <button type="button" class="link rteadd" id="rteAdd" data-t="addRule"></button>
+            </div>
+            <div class="rtemenu" id="rteMenu" role="menu" hidden>
+              <button type="button" role="menuitem" data-act="up"><span data-t="moveUp"></span></button>
+              <button type="button" role="menuitem" data-act="down"><span data-t="moveDown"></span></button>
+              <button type="button" role="menuitem" data-act="del" class="danger"><span data-t="delRule"></span></button>
+            </div>
+          </div>
           <p class="help" id="rulesHelp"></p>
         </div>
       </div>
@@ -399,6 +475,7 @@ button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 // ── Content ──────────────────────────────────────────────────────────────
 // Rules: "headline :: detail" (headline bold, detail under it); "! text" is a callout above the
 // numbered list; **bold**; ==highlighter==; ^^red bold^^ (the gravest rule); | marks where Chinese may break.
+// On the setup page they are edited like a word processor (see the rule editor); this markup is what it writes.
 const RULE_SETS = {
   quiz: {
     en: [
@@ -448,12 +525,15 @@ const TEXT = {
     remindLabel: "Reminders", remindA: "Orange at", remindB: "min left, red at", remindC: "min left, with “do not hand in”",
     badMinutes: "Whole minutes, e.g. 15", badRemind: "Red has to come later (fewer minutes) than orange",
     editRules: "Edit", doneRules: "Done", resetRules: "Reset to default", edited: "Edited",
-    rulesHelp: "One rule per line. <code>Headline :: detail</code> puts the detail on the line below; <code>Headline ::</code> is a " +
-      "headline alone, and a line without <code>::</code> is plain text. <code>**bold**</code>, <code>^^red bold^^</code>, " +
-      "<code>==highlighter==</code>; a line starting with <code>!</code> is the reminder at the top. Changes last until this tab is closed.",
+    fmtBold: "Bold", fmtRed: "Red", fmtHl: "Highlight", fmtPin: "Pin to top", undo: "Undo", redo: "Redo",
+    addRule: "+ Add a rule", moveUp: "Move up", moveDown: "Move down", delRule: "Delete", more: "More",
+    rulePh: "Type a rule", pinPh: "Type a reminder to pin on top", selectFirst: "Select some text first",
+    rulesHelp: "Select text, then use the buttons above for bold, red or highlighter. <kbd>Enter</kbd> starts the next rule; " +
+      "<kbd>Shift</kbd> + <kbd>Enter</kbd> breaks the line within one. English and Chinese are edited separately: " +
+      "switch Language above to edit the other. Changes last until this tab is closed.",
     langLabel: "Language", nowLabel: "Now", to: "to", badFormat: "Write it like 14:20 (24-hour)", quiz: "Quiz", exam: "Exam",
     course: "Course", examName: "Exam", prof: "Professor", go: "Start",
-    coursePh: "e.g. Linear Algebra", examPh: "e.g. Midterm Exam", profPh: "e.g. Chen",
+    coursePh: "e.g. Calculus 5", examPh: "e.g. Midterm Exam", profPh: "e.g. KW Tsoi",
     lasts: d => `Lasts ${d}`, badTime: "The end time has to be after the start time.",
     needTime: "Please fill in the start and end time.",
     fsTitle: "Enter full screen",
@@ -475,12 +555,15 @@ const TEXT = {
     remindLabel: "時間提醒", remindA: "剩", remindB: "分鐘變橘色，剩", remindC: "分鐘變紅色並顯示「請勿交卷」",
     badMinutes: "請填整數分鐘，例如 15", badRemind: "紅色的分鐘數不能比橘色多",
     editRules: "編輯", doneRules: "完成", resetRules: "還原預設", edited: "已修改",
-    rulesHelp: "一行一條。<code>標題 :: 說明</code> 的說明會在下一行；只有標題就寫 <code>標題 ::</code>，沒有 <code>::</code> 的整行是一般字。" +
-      "<code>**粗體**</code>、<code>^^紅色粗體^^</code>、<code>==螢光筆==</code>；<code>!</code> 開頭的是最上面的醒目提醒；" +
-      "<code>|</code> 標出中文可以斷行的地方。改的內容在關掉這個分頁前都有效。",
+    fmtBold: "粗體", fmtRed: "紅字", fmtHl: "螢光筆", fmtPin: "置頂提醒", undo: "復原", redo: "重做",
+    addRule: "＋ 新增一條", moveUp: "上移", moveDown: "下移", delRule: "刪除", more: "更多",
+    rulePh: "輸入一條規則", pinPh: "輸入要放在最上面的提醒", selectFirst: "請先選取文字",
+    rulesHelp: "選取文字，再按上面的按鈕加粗、改成紅字或畫螢光筆。<kbd>Enter</kbd> 新增下一條，" +
+      "<kbd>Shift</kbd> + <kbd>Enter</kbd> 在同一條裡換行。中文和英文分開改，切換上面的「語言」就能改另一個版本。" +
+      "改的內容在關掉這個分頁前都有效。",
     langLabel: "語言", nowLabel: "現在時間", to: "至", badFormat: "請寫成 14:20 這種格式（24 小時制）", quiz: "Quiz（小考）", exam: "Exam（大考）",
     course: "課程", examName: "考試", prof: "教授", go: "開始",
-    coursePh: "例如：線性代數", examPh: "例如：期中考", profPh: "例如：陳",
+    coursePh: "例如：微積分五", examPh: "例如：期中考", profPh: "例如：蔡國榮",
     lasts: d => `共 ${d}`, badTime: "結束時間要晚於開始時間。",
     needTime: "請填入開始和結束時間。",
     fsTitle: "進入全螢幕",
@@ -522,7 +605,7 @@ function markup(s) {
       piece += closes(inner) + TAGS[tok][1] + opens(inner);
       open.push(...inner);
     } else if (tok === "|") { piece += closes(open); flush(); piece += opens(open); }
-    else piece += esc(tok);
+    else piece += esc(tok).replace(/\n/g, "<br>");  // a line break the editor put inside a rule
   }
   piece += closes(open);
   flush();
@@ -581,20 +664,16 @@ function renderForm() {
   setSeg($("langSeg"), S.lang);
   setSeg($("rulesSeg"), S.ruleset);
   renderPreview();
-  const ta = $("rulesText");
+  $("preview").hidden = S.editing;  // the editor shows the rules as they will look
   $("ruleEdit").hidden = !S.editing;
   $("editRules").textContent = S.editing ? T().doneRules : T().editRules;
   $("rulesHelp").innerHTML = T().rulesHelp;
+  for (const [id, k] of [["rteUndo", "undo"], ["rteRedo", "redo"]]) { $(id).title = T()[k]; $(id).setAttribute("aria-label", T()[k]); }
   // refill it for another rule set or language, but not under the caret of someone typing in it
-  if (ta.dataset.set !== `${S.ruleset}.${S.lang}` || document.activeElement !== ta) fillRulesText();
+  const ed = $("rte");
+  if (S.editing && (ed.dataset.set !== histKey() || !ed.contains(document.activeElement))) fillEditor();
   checkTimes(false);
   checkRemind(false);
-}
-
-function fillRulesText() {
-  const ta = $("rulesText");
-  ta.value = S.rules[S.ruleset][S.lang].join("\n");
-  ta.dataset.set = `${S.ruleset}.${S.lang}`;
 }
 
 function renderPreview() {
@@ -609,17 +688,541 @@ function renderPreview() {
 $("editRules").addEventListener("click", () => {
   S.editing = !S.editing;
   renderForm();
-  if (S.editing) $("rulesText").focus();
+  const first = S.editing && blocks()[0];
+  if (first) setSel(txtOf(first), blockLen(txtOf(first)));
 });
 $("resetRules").addEventListener("click", () => {
   S.rules[S.ruleset][S.lang] = [...RULE_SETS[S.ruleset][S.lang]];
-  fillRulesText();
+  if (S.editing) fillEditor();  // undo brings the edits back
   renderForm();
 });
-$("rulesText").addEventListener("input", e => {  // one rule per line; blank lines are dropped
-  S.rules[S.ruleset][S.lang] = e.target.value.split("\n").map(l => l.trim()).filter(Boolean);
+// ── Rule editor: each rule is an editable block, and what it shows is what the display shows ──────────
+// A block is read as characters with three marks (b, red, hl) and "\n" for a line break, and written back as rule
+// markup: a first line all in bold is the headline and the rest the detail under it; a pinned block is "! text".
+// The | break hints are kept out of sight: remembered by position, and moved along when text before them changes.
+const MARKS = ["hl", "red", "b"];  // outermost first
+const MARK_TOK = { hl: "==", red: "^^", b: "**" };
+const ICON = {
+  up: '<path d="M4 10l4-4 4 4"/>', down: '<path d="M4 6l4 4 4-4"/>', del: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>',
+  more: '<circle cx="3.5" cy="8" r="1.15" fill="currentColor"/><circle cx="8" cy="8" r="1.15" fill="currentColor"/><circle cx="12.5" cy="8" r="1.15" fill="currentColor"/>',
+  undo: '<path d="M6 3.5L2.75 6.75 6 10"/><path d="M3.25 6.75H10a3.25 3.25 0 0 1 0 6.5H8.5"/>',
+  redo: '<path d="M10 3.5l3.25 3.25L10 10"/><path d="M12.75 6.75H6a3.25 3.25 0 0 0 0 6.5h1.5"/>',
+};
+const icon = k => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const blank = () => ({ c: "", b: false, red: false, hl: false });
+const isSpace = ch => /\s/.test(ch.c);
+
+function parseInline(s, bold, chars, hints) {
+  const on = { b: false, red: false, hl: false };
+  for (const tok of s.split(/(\*\*|==|\^\^|\|)/)) {
+    if (tok === "|") hints.push(chars.length);
+    else if (MARKS.some(k => MARK_TOK[k] === tok)) { const k = MARKS.find(k => MARK_TOK[k] === tok); on[k] = !on[k]; }
+    else for (let i = 0; i < tok.length; i++) chars.push({ c: tok[i], b: on.b || bold, red: on.red, hl: on.hl });
+  }
+}
+
+function fromRule(rule) {  // markup → { type, chars, hints }
+  const chars = [], hints = [];
+  if (rule.startsWith("!")) { parseInline(rule.slice(1).trim(), false, chars, hints); return { type: "call", chars, hints }; }
+  const i = rule.indexOf("::");
+  if (i < 0) parseInline(rule.trim(), false, chars, hints);
+  else {
+    parseInline(rule.slice(0, i).trim(), true, chars, hints);
+    const body = rule.slice(i + 2).trim();
+    if (body) { chars.push({ ...blank(), c: "\n" }); parseInline(body, false, chars, hints); }
+  }
+  return { type: "rule", chars, hints };
+}
+
+function toRule({ type, chars, hints }) {  // { type, chars, hints } → markup ("" for an empty block)
+  let a = 0, z = chars.length;
+  while (a < z && isSpace(chars[a])) a++;
+  while (z > a && isSpace(chars[z - 1])) z--;
+  if (a === z) return "";
+  const cs = chars.slice(a, z), hs = new Set(hints.map(h => h - a));
+  const fmt = (from, to, strip) => {  // marks open and close as they change; a hint goes between the closing and opening ones
+    let out = "", hint = false;
+    const open = [];
+    for (let i = from; i < to; i++) {
+      if (i > from && hs.has(i)) hint = true;
+      const want = MARKS.filter(k => cs[i][k] && k !== strip);
+      let keep = 0;
+      while (keep < open.length && open[keep] === want[keep]) keep++;
+      while (open.length > keep) out += MARK_TOK[open.pop()];
+      if (hint) { out += "|"; hint = false; }
+      for (const k of want.slice(keep)) { out += MARK_TOK[k]; open.push(k); }
+      out += cs[i].c;
+    }
+    while (open.length) out += MARK_TOK[open.pop()];
+    return out;
+  };
+  if (type === "call") return "! " + fmt(0, cs.length);
+  let end = cs.findIndex(ch => ch.c === "\n");
+  if (end < 0) end = cs.length;
+  if (!cs.slice(0, end).every(ch => isSpace(ch) || ch.b || ch.red)) return fmt(0, cs.length);  // not a headline: plain text
+  let he = end, bs = end;
+  while (he > 0 && isSpace(cs[he - 1])) he--;
+  while (bs < cs.length && isSpace(cs[bs])) bs++;
+  const head = fmt(0, he, "b");  // a headline is bold anyway
+  return bs < cs.length ? `${head} :: ${fmt(bs, cs.length)}` : `${head} ::`;
+}
+
+// ── a block's text ⇄ the characters ──
+function isAlertColor(n) {  // a browser keeping "red" while retyping writes the colour out instead of the class
+  const p = document.createElement("span");
+  p.className = "alert";
+  $("rte").append(p);
+  const same = getComputedStyle(p).color === getComputedStyle(n).color;
+  p.remove();
+  return same;
+}
+function marksOf(n, f) {
+  return {
+    b: f.b || /^(B|STRONG)$/.test(n.nodeName) || /^(bold|bolder|[6-9]00)$/.test(n.style.fontWeight),
+    red: f.red || n.classList.contains("alert") || (!!(n.style.color || n.getAttribute("color")) && isAlertColor(n)),
+    hl: f.hl || n.nodeName === "MARK" || n.classList.contains("hl"),
+  };
+}
+function readTxt(txt) {
+  const chars = [];
+  (function walk(node, f) {
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) {
+        const t = n.data.replace(/\u00a0/g, " ").replace(/[\u200b\ufeff]/g, "");
+        for (let i = 0; i < t.length; i++) chars.push({ c: t[i], b: f.b, red: f.red, hl: f.hl });
+      } else if (n.nodeName === "BR") chars.push({ ...blank(), c: "\n" });
+      else if (n.nodeType === 1) {
+        if (/^(DIV|P|LI)$/.test(n.nodeName) && chars.length && chars[chars.length - 1].c !== "\n") chars.push({ ...blank(), c: "\n" });
+        walk(n, marksOf(n, f));
+      }
+    }
+  })(txt, { b: false, red: false, hl: false });
+  if (chars.length && chars[chars.length - 1].c === "\n") chars.pop();  // the <br> that keeps an empty last line open
+  return chars;
+}
+function hintsOf(txt, text) {  // the hints, moved along with the text that changed since they were placed
+  const h = txt._h || { text: "", at: [] };
+  if (h.text === text) return h.at;
+  let p = 0, s = 0;
+  while (p < text.length && p < h.text.length && text[p] === h.text[p]) p++;
+  while (s < text.length - p && s < h.text.length - p && text[text.length - 1 - s] === h.text[h.text.length - 1 - s]) s++;
+  const at = h.at.filter(x => x <= p || x >= h.text.length - s).map(x => (x <= p ? x : x + text.length - h.text.length));
+  txt._h = { text, at };
+  return at;
+}
+const wrapMarks = (html, f) => {
+  if (f.b) html = `<b>${html}</b>`;
+  if (f.red) html = `<span class="alert">${html}</span>`;
+  if (f.hl) html = `<span class="hl">${html}</span>`;
+  return html;
+};
+function renderTxt(txt, chars, hints, typing) {  // typing: the marks an empty block starts typing with, as Word carries them
+  let html = "";
+  for (let i = 0; i < chars.length;) {
+    const f = chars[i];
+    let j = i;
+    while (j < chars.length && MARKS.every(k => chars[j][k] === f[k])) j++;
+    html += wrapMarks(esc(chars.slice(i, j).map(ch => ch.c).join("")).replace(/\n/g, "<br>"), f);
+    i = j;
+  }
+  if (chars.length && chars[chars.length - 1].c === "\n") html += "<br>";
+  if (!chars.length && typing && MARKS.some(k => typing[k])) html = wrapMarks("<br>", typing);
+  txt.innerHTML = html;
+  txt._h = { text: chars.map(ch => ch.c).join(""), at: hints };
+  txt.classList.toggle("empty", !chars.length);
+}
+const txtOf = blk => blk.querySelector(".txt");
+const blocks = () => [...$("rte").querySelectorAll(".blk")];  // pinned ones first, as on the display
+function readBlock(blk) {
+  const chars = readTxt(txtOf(blk));
+  return { type: blk.dataset.type, chars, hints: hintsOf(txtOf(blk), chars.map(ch => ch.c).join("")) };
+}
+
+function makeBlock({ type, chars, hints, typing }) {
+  const blk = document.createElement(type === "call" ? "div" : "li");
+  blk.className = "blk";
+  blk.dataset.type = type;
+  const t = T();
+  blk.innerHTML = (type === "call" ? WARN : "") +
+    `<div class="txt" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" data-ph="${esc(type === "call" ? t.pinPh : t.rulePh)}"></div>` +
+    `<button type="button" class="more" tabindex="-1" title="${esc(t.more)}" aria-label="${esc(t.more)}" aria-haspopup="menu" aria-expanded="false">${icon("more")}</button>`;
+  renderTxt(txtOf(blk), chars, hints, typing);
+  return blk;
+}
+function placeBlock(blk, after) {  // after a block of the same kind, or at the end of its own list
+  if (after && after.dataset.type === blk.dataset.type) after.after(blk);
+  else $(blk.dataset.type === "call" ? "rteCalls" : "rteRules").append(blk);
+}
+function renderBlocks(list) {
+  if (ED.menuFor) closeMenu();
+  $("rteCalls").replaceChildren();
+  $("rteRules").replaceChildren();
+  for (const m of list) placeBlock(makeBlock(m));
+}
+
+// ── where the caret is, in characters from the start of a block ──
+function textLen(node) {
+  let n = 0;
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let x = w.nextNode(); x; x = w.nextNode()) n += x.nodeType === 3 ? x.data.replace(/[\u200b\ufeff]/g, "").length : x.nodeName === "BR" ? 1 : 0;
+  return n;
+}
+const blockLen = txt => readTxt(txt).length;
+function offsetIn(txt, node, off) {
+  const r = document.createRange();
+  r.selectNodeContents(txt);
+  r.setEnd(node, off);
+  return textLen(r.cloneContents());
+}
+function pointAt(txt, n) {
+  const w = document.createTreeWalker(txt, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let x = w.nextNode(); x; x = w.nextNode()) {
+    if (x.nodeType === 3) { if (n <= x.length) return [x, n]; n -= x.length; }
+    else if (x.nodeName === "BR") { if (n === 0) return [x.parentNode, [...x.parentNode.childNodes].indexOf(x)]; n--; }
+  }
+  return [txt, txt.childNodes.length];
+}
+function selInfo() {
+  const s = getSelection();
+  if (!s.rangeCount) return null;
+  const r = s.getRangeAt(0), el = n => (n.nodeType === 1 ? n : n.parentElement);
+  const txt = el(r.startContainer)?.closest(".txt");
+  if (!txt || !$("rte").contains(txt) || !txt.contains(r.endContainer)) return null;
+  return { txt, blk: txt.closest(".blk"), start: offsetIn(txt, r.startContainer, r.startOffset), end: offsetIn(txt, r.endContainer, r.endOffset) };
+}
+function setSel(txt, start, end = start) {
+  txt.focus({ preventScroll: true });
+  const [a, ao] = pointAt(txt, start), [b, bo] = pointAt(txt, end), r = document.createRange();
+  r.setStart(a, ao);
+  r.setEnd(b, bo);
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+  txt.closest(".blk").scrollIntoView({ block: "nearest" });
+}
+const ED = { last: null, from: null, msgTimer: 0 };
+function caretState(sel = selInfo()) { return sel && { i: blocks().indexOf(sel.blk), start: sel.start, end: sel.end }; }
+function putCaret(at) {
+  const list = blocks();
+  if (!at || !list.length) return;
+  const txt = txtOf(list[Math.min(at.i, list.length - 1)]), len = blockLen(txt);
+  setSel(txt, Math.min(at.start, len), Math.min(at.end, len));
+}
+
+// ── changes: saved into the rules, and remembered for undo (per rule set and language) ──
+const HIST = {};
+const histKey = () => `${S.ruleset}.${S.lang}`;
+const snapshot = () => blocks().map(b => { const m = readBlock(b); return { type: m.type, chars: m.chars, hints: [...m.hints] }; });
+function saveRules() {
+  S.rules[S.ruleset][S.lang] = blocks().map(b => toRule(readBlock(b))).filter(Boolean);
   renderPreview();
+}
+function changed(kind, from) {
+  saveRules();
+  const h = HIST[histKey()], now = Date.now(), state = { blocks: snapshot(), at: caretState(), from };
+  h.states.length = h.i + 1;
+  if (kind === "type" && h.kind === "type" && now - h.t < 1200 && h.i > 0) h.states[h.i] = { ...state, from: h.states[h.i].from };
+  else { h.states.push(state); h.i++; }
+  if (h.states.length > 200) { h.states.shift(); h.i--; }
+  h.kind = kind;
+  h.t = now;
+  syncBar();
+}
+function travel(step) {
+  const h = HIST[histKey()], to = h ? h.i + step : -1;
+  if (to < 0 || to >= h.states.length) return;
+  const caret = step < 0 ? h.states[h.i].from || h.states[to].at : h.states[to].at;
+  h.i = to;
+  h.kind = "";
+  renderBlocks(h.states[to].blocks);
+  saveRules();
+  putCaret(caret);
+  syncBar();
+}
+function fillEditor() {
+  const ed = $("rte");
+  renderBlocks(S.rules[S.ruleset][S.lang].map(fromRule));
+  ed.dataset.set = histKey();
+  const h = HIST[histKey()], now = snapshot();
+  if (!h) HIST[histKey()] = { states: [{ blocks: now, at: null, from: null }], i: 0, kind: "", t: 0 };
+  else if (h.states[h.i].blocks.map(toRule).join("\n") !== now.map(toRule).join("\n")) {
+    h.states.length = h.i + 1;
+    h.states.push({ blocks: now, at: null, from: null });
+    h.i++;
+  }
+  syncBar();
+}
+
+// ── the toolbar and the row buttons ──
+function flash(msg) {
+  const m = $("rteMsg");
+  m.textContent = msg;
+  clearTimeout(ED.msgTimer);
+  ED.msgTimer = setTimeout(() => (m.textContent = ""), 1800);
+}
+function wordAt(chars, i) {  // with nothing selected, a mark goes on the word at the caret, as in Word
+  const text = chars.map(ch => ch.c).join("");
+  if (typeof Intl.Segmenter === "function") {
+    for (const s of new Intl.Segmenter(S.lang === "zh" ? "zh-Hant" : "en", { granularity: "word" }).segment(text))
+      if (s.isWordLike && i >= s.index && i <= s.index + s.segment.length) return [s.index, s.index + s.segment.length];
+    return [i, i];
+  }
+  let a = i, z = i;
+  while (a > 0 && /[\p{L}\p{N}]/u.test(text[a - 1])) a--;
+  while (z < text.length && /[\p{L}\p{N}]/u.test(text[z])) z++;
+  return [a, z];
+}
+const hasMark = (ch, k) => (k === "b" ? ch.b || ch.red : ch[k]);
+function toggleMark(k) {
+  const sel = selInfo() || ED.last;
+  if (!sel || !sel.blk.isConnected) { flash(T().selectFirst); return; }
+  const from = caretState(sel), m = readBlock(sel.blk);
+  let { start, end } = sel;
+  if (start === end) [start, end] = wordAt(m.chars, start);
+  const span = m.chars.slice(start, end).filter(ch => ch.c.trim());
+  if (!span.length) { flash(T().selectFirst); setSel(sel.txt, sel.start, sel.end); return; }
+  const on = !span.every(ch => hasMark(ch, k));
+  for (let i = start; i < end; i++) if (m.chars[i].c !== "\n") m.chars[i][k] = on;
+  renderTxt(sel.txt, m.chars, m.hints);
+  setSel(sel.txt, start, end);
+  changed("mark", from);
+}
+function togglePin() {
+  const sel = selInfo() || ED.last;
+  if (!sel || !sel.blk.isConnected) { flash(T().selectFirst); return; }
+  const from = caretState(sel), m = readBlock(sel.blk), text = m.chars.filter(ch => ch.c.trim());
+  if (m.type === "rule") {  // pinned on top, in highlighter like the default one
+    m.type = "call";
+    if (!text.some(ch => ch.hl)) m.chars.forEach(ch => { if (ch.c !== "\n") ch.hl = true; });
+  } else {
+    m.type = "rule";
+    if (text.length && text.every(ch => ch.hl)) m.chars.forEach(ch => (ch.hl = false));
+  }
+  const blk = makeBlock(m);
+  sel.blk.remove();
+  if (m.type === "call") $("rteCalls").append(blk); else $("rteRules").prepend(blk);
+  setSel(txtOf(blk), sel.start, sel.end);
+  changed("pin", from);
+}
+function syncBar() {  // which marks the selection already has, and whether there is anything to undo
+  const s = selInfo();  // only while the caret is in a rule; the last place is kept for the toolbar's keyboard users
+  if (s) ED.last = s;
+  let marks = {}, pinned = false;
+  if (s) {
+    const m = readBlock(s.blk), span = s.start === s.end ? m.chars.slice(Math.max(0, s.start - 1), s.start) : m.chars.slice(s.start, s.end);
+    const text = span.filter(ch => ch.c.trim());
+    for (const k of MARKS) marks[k] = text.length > 0 && text.every(ch => hasMark(ch, k));
+    pinned = m.type === "call";
+  }
+  for (const b of $("rteBar").querySelectorAll("[data-fmt]"))
+    b.setAttribute("aria-pressed", String(b.dataset.fmt === "pin" ? pinned : !!marks[b.dataset.fmt]));
+  const h = HIST[histKey()];
+  $("rteUndo").disabled = !h || h.i === 0;
+  $("rteRedo").disabled = !h || h.i >= h.states.length - 1;
+}
+
+$("rteBar").addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });  // keep the selection
+$("rteBar").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "rteUndo") travel(-1);
+  else if (b.id === "rteRedo") travel(1);
+  else if (b.dataset.fmt === "pin") togglePin();
+  else if (b.dataset.fmt) toggleMark(b.dataset.fmt);
 });
+// ⋯ on a rule: a small menu to move it up or down, or delete it
+function closeMenu() {
+  $("rteMenu").hidden = true;
+  for (const b of $("rte").querySelectorAll('.more[aria-expanded="true"]')) b.setAttribute("aria-expanded", "false");
+  ED.menuFor = null;
+}
+function openMenu(btn) {
+  const blk = btn.closest(".blk"), menu = $("rteMenu"), box = $("rteMenu").parentElement.getBoundingClientRect(), r = btn.getBoundingClientRect();
+  ED.menuFor = blk;
+  menu.querySelector('[data-act="up"]').disabled = !blk.previousElementSibling;
+  menu.querySelector('[data-act="down"]').disabled = !blk.nextElementSibling;
+  menu.hidden = false;
+  menu.style.top = `${r.bottom - box.top + 4}px`;
+  menu.style.left = `${Math.max(4, r.right - box.left - menu.offsetWidth)}px`;
+  btn.setAttribute("aria-expanded", "true");
+}
+for (const b of $("rteMenu").querySelectorAll("[data-act]")) b.insertAdjacentHTML("afterbegin", icon(b.dataset.act));
+$("rteMenu").addEventListener("mousedown", e => e.preventDefault());  // the caret stays in the text
+$("rte").addEventListener("mousedown", e => { if (e.target.closest(".more")) e.preventDefault(); });
+$("rte").addEventListener("click", e => {
+  const more = e.target.closest(".more");
+  if (!more) return;
+  if (ED.menuFor === more.closest(".blk")) closeMenu(); else { closeMenu(); openMenu(more); }
+});
+document.addEventListener("mousedown", e => { if (ED.menuFor && !e.target.closest("#rteMenu, .more")) closeMenu(); });
+document.addEventListener("keydown", e => { if (ED.menuFor && e.key === "Escape") { e.preventDefault(); closeMenu(); } });
+$("rteMenu").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled || !ED.menuFor) return;
+  const blk = ED.menuFor, from = caretState(), sel = selInfo();
+  const keep = sel && sel.blk === blk ? [sel.start, sel.end] : null;
+  closeMenu();
+  if (b.dataset.act === "del") {
+    const below = blk.nextElementSibling, above = blk.previousElementSibling;
+    blk.remove();
+    if (below) setSel(txtOf(below), 0);
+    else if (above) setSel(txtOf(above), blockLen(txtOf(above)));
+  } else {
+    const other = b.dataset.act === "up" ? blk.previousElementSibling : blk.nextElementSibling;
+    if (!other) return;
+    if (b.dataset.act === "up") other.before(blk); else other.after(blk);
+    setSel(txtOf(blk), ...(keep || [blockLen(txtOf(blk))]));
+  }
+  changed("move", from);
+});
+$("rteAdd").addEventListener("click", () => {
+  const from = caretState(), blk = makeBlock({ type: "rule", chars: [], hints: [], typing: { b: true } });  // a headline, like the others
+  $("rteRules").append(blk);
+  setSel(txtOf(blk), 0);
+  changed("add", from);
+});
+
+// ── typing: Enter starts the next rule, Shift+Enter breaks the line, Backspace at the start joins the one above ──
+function splitAt(sel) {
+  const from = caretState(sel), m = readBlock(sel.blk);
+  const tail = m.chars.slice(sel.end), before = m.chars[sel.start - 1], next = makeBlock({
+    type: m.type, chars: tail, hints: m.hints.filter(h => h >= sel.end).map(h => h - sel.end), typing: before && before.c !== "\n" ? before : null });
+  renderTxt(sel.txt, m.chars.slice(0, sel.start), m.hints.filter(h => h <= sel.start));
+  placeBlock(next, sel.blk);
+  setSel(txtOf(next), 0);
+  changed("split", from);
+}
+function insertChars(sel, chars, kind) {
+  const from = caretState(sel), m = readBlock(sel.blk), cut = sel.end - sel.start;
+  m.chars.splice(sel.start, cut, ...chars);
+  const hints = m.hints.filter(h => h <= sel.start || h >= sel.end).map(h => (h >= sel.end ? h - cut + chars.length : h));
+  renderTxt(sel.txt, m.chars, hints);
+  setSel(sel.txt, sel.start + chars.length);
+  changed(kind, from);
+}
+function joinBlocks(first, second, from) {  // second's text goes onto the end of first
+  const a = readBlock(first), b = readBlock(second), at = a.chars.length;
+  renderTxt(txtOf(first), [...a.chars, ...b.chars], [...a.hints, ...b.hints.map(h => h + at)]);
+  second.remove();
+  setSel(txtOf(first), at);
+  changed("join", from);
+}
+const marksBefore = (sel, chars) => {  // pasted text takes the marks of the text it goes into
+  const ch = chars[sel.start - 1] || chars[sel.end];
+  return ch ? { b: ch.b, red: ch.red, hl: ch.hl } : { b: false, red: false, hl: false };
+};
+
+$("rte").addEventListener("beforeinput", e => {
+  const sel = selInfo(), t = e.inputType;
+  if (!sel) return;
+  if (t === "insertParagraph") { e.preventDefault(); splitAt(sel); }
+  else if (t === "insertLineBreak") { e.preventDefault(); insertChars(sel, [{ ...marksBefore(sel, readBlock(sel.blk).chars), c: "\n" }], "break"); }
+  else if (t === "historyUndo" || t === "historyRedo") { e.preventDefault(); travel(t === "historyUndo" ? -1 : 1); }
+  else if (t.startsWith("format")) { e.preventDefault(); if (t === "formatBold") toggleMark("b"); }  // no italic or underline on the display
+  else if (t === "insertFromDrop") e.preventDefault();
+  else if (ED.from === null) ED.from = caretState(sel);  // ordinary typing: where it started, for undo
+});
+$("rte").addEventListener("paste", e => {
+  const sel = selInfo();
+  if (!sel) return;
+  e.preventDefault();
+  const lines = (e.clipboardData.getData("text/plain") || "").replace(/\r\n?/g, "\n").split("\n");
+  const keep = lines.filter((l, i) => l.trim() || i === 0 || i === lines.length - 1);
+  const m = readBlock(sel.blk), marks = marksBefore(sel, m.chars);
+  const charsOf = s => Array.from({ length: s.length }, (_, i) => ({ ...marks, c: s[i] === "\t" ? " " : s[i] }));
+  if (keep.length <= 1) { insertChars(sel, charsOf(keep[0] || ""), "paste"); return; }
+  // several lines: the first goes in here, each further line is a rule of its own, and the last one gets what came after the caret
+  const from = caretState(sel), tail = m.chars.slice(sel.end), tailHints = m.hints.filter(h => h >= sel.end).map(h => h - sel.end);
+  renderTxt(sel.txt, [...m.chars.slice(0, sel.start), ...charsOf(keep[0])], m.hints.filter(h => h <= sel.start));
+  let prev = sel.blk, last = null;
+  keep.slice(1).forEach((line, i, rest) => {
+    const own = charsOf(line), isLast = i === rest.length - 1;
+    last = makeBlock({ type: m.type, chars: isLast ? [...own, ...tail] : own, hints: isLast ? tailHints.map(h => h + own.length) : [] });
+    placeBlock(last, prev);
+    prev = last;
+  });
+  setSel(txtOf(last), keep[keep.length - 1].length);
+  changed("paste", from);
+});
+function tidy(blk) {  // whatever the browser made of the text, back to <b>, red, highlighter and <br>
+  const txt = txtOf(blk);
+  if (txt.querySelector(":not(b):not(span.alert):not(span.hl):not(br), [style]")) {
+    const sel = selInfo(), m = readBlock(blk);
+    renderTxt(txt, m.chars, m.hints);
+    if (sel && sel.txt === txt) setSel(txt, sel.start, sel.end);
+  }
+  txt.classList.toggle("empty", !txt.textContent);
+}
+$("rte").addEventListener("input", e => {
+  if (e.isComposing) return;
+  const blk = e.target.closest(".blk");
+  if (blk) tidy(blk);
+  changed("type", ED.from);
+  ED.from = null;
+});
+$("rte").addEventListener("compositionend", e => {
+  const blk = e.target.closest(".blk");
+  setTimeout(() => { if (blk?.isConnected) { tidy(blk); changed("type", ED.from); ED.from = null; } });
+});
+$("rte").addEventListener("focusout", e => {  // leaving a block: drop what the browser left behind
+  const blk = e.target.closest?.(".blk");
+  if (blk?.isConnected) txtOf(blk).classList.toggle("empty", !txtOf(blk).textContent);
+});
+
+function caretRect() {
+  const s = getSelection();
+  if (!s.rangeCount) return null;
+  const r = s.getRangeAt(0), rect = r.getClientRects()[0] || r.getBoundingClientRect();
+  return rect && rect.height ? rect : null;
+}
+function caretFromPoint(x, y) {
+  if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); return p && [p.offsetNode, p.offset]; }
+  const r = document.caretRangeFromPoint?.(x, y);
+  return r && [r.startContainer, r.startOffset];
+}
+function moveTo(blk, atEnd, x) {  // into the block above or below, near the same x when it can
+  const txt = txtOf(blk), box = txt.getBoundingClientRect(), lh = parseFloat(getComputedStyle(txt).lineHeight) || 20;
+  if (x != null) {
+    const p = caretFromPoint(Math.min(Math.max(x, box.left + 1), box.right - 1), atEnd ? box.bottom - lh / 2 : box.top + lh / 2);
+    if (p && txt.contains(p[0])) { setSel(txt, offsetIn(txt, p[0], p[1])); return; }
+  }
+  setSel(txt, atEnd ? blockLen(txt) : 0);
+}
+$("rte").addEventListener("keydown", e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  const mod = e.metaKey || e.ctrlKey, key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (mod && !e.altKey && key === "z") { e.preventDefault(); travel(e.shiftKey ? 1 : -1); return; }
+  if (mod && !e.altKey && key === "y") { e.preventDefault(); travel(1); return; }
+  if (mod && !e.altKey && key === "b") { e.preventDefault(); toggleMark("b"); return; }
+  if (mod && !e.altKey && (key === "i" || key === "u")) { e.preventDefault(); return; }
+  const sel = selInfo();
+  if (!sel || mod || e.altKey || e.shiftKey) return;
+  const len = blockLen(sel.txt), list = blocks(), i = list.indexOf(sel.blk), collapsed = sel.start === sel.end;
+  const prev = list[i - 1], next = list[i + 1], same = b => b && b.dataset.type === sel.blk.dataset.type;
+  if (key === "Backspace" && collapsed && sel.start === 0) {
+    e.preventDefault();
+    if (same(prev)) joinBlocks(prev, sel.blk, caretState(sel));
+    else if (!len && (prev || next)) { const from = caretState(sel); sel.blk.remove(); moveTo(prev || next, !!prev); changed("join", from); }
+  } else if (key === "Delete" && collapsed && sel.start === len) {
+    e.preventDefault();
+    if (same(next)) joinBlocks(sel.blk, next, caretState(sel));
+  } else if ((key === "ArrowLeft" && collapsed && sel.start === 0 && prev) || (key === "ArrowRight" && collapsed && sel.start === len && next)) {
+    e.preventDefault();
+    moveTo(key === "ArrowLeft" ? prev : next, key === "ArrowLeft");
+  } else if ((key === "ArrowUp" && prev) || (key === "ArrowDown" && next)) {
+    const rect = caretRect(), box = sel.txt.getBoundingClientRect(), lh = parseFloat(getComputedStyle(sel.txt).lineHeight) || 20;
+    const edge = key === "ArrowUp"
+      ? (rect ? rect.top < box.top + lh * .8 : sel.start === 0)
+      : (rect ? rect.bottom > box.bottom - lh * .8 : sel.start === len);
+    if (!edge) return;
+    e.preventDefault();
+    moveTo(key === "ArrowUp" ? prev : next, key === "ArrowUp", rect?.left);
+  }
+});
+document.addEventListener("selectionchange", () => { if (S.editing) syncBar(); });
+$("rtePin").insertAdjacentHTML("afterbegin", WARN);
+$("rteUndo").innerHTML = icon("undo");
+$("rteRedo").innerHTML = icon("redo");
 
 // Reminder minutes: whole numbers, red no later than orange. Full-width digits from an input method count too.
 const wholeMin = v => v.trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -962,7 +1565,7 @@ function fit() {
     rfs = Math.min(fs * .42, (fs * cw * .66) / rw);
     const rangeH = rfs >= base * 1.6 ? rfs * .8 : row;
     const above = row * 2 + rangeH + row * 2;    // heading, blank, range, gap
-    const below = row * 2 + row * .5 + row + row * 3;  // gap, bar, blank, status
+    const below = row * 1.6 + row * .5 + row + base * 3.8 + row * 1.6 + base * .74;  // gap, bar, blank, a full-size reminder (2em × (1.3 + .6)), clear of the credit
     if (fs * .8 + 2 * Math.max(above, below) <= H) break;
     fs *= .97;
   }
@@ -971,6 +1574,17 @@ function fit() {
   disp.style.setProperty("--clock-w", `${fs * cw}px`);
   $("range").classList.toggle("small", rfs < base * 1.6);  // too small to be worth big digits
   layoutLeft();
+  fitStatus();
+}
+
+// The reminder under the bar: no wider than the clock may be, so a long English one shrinks to fit.
+function fitStatus() {
+  const el = $("status");
+  el.style.fontSize = "";
+  if (!el.textContent) return;
+  const col = parseFloat(getComputedStyle($("display")).fontSize) * .602;
+  const room = $("right").clientWidth - col * 4, w = el.offsetWidth;  // offsetWidth: not thrown off by the ink-in rise
+  if (w > room) el.style.fontSize = `${parseFloat(getComputedStyle(el).fontSize) * room / w}px`;
 }
 
 function update() {
@@ -979,9 +1593,11 @@ function update() {
   const p = n => String(n).padStart(2, "0");
   setClock(`${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`);
   const st = examState(now);
+  const changed = $("right").className !== "right " + st.state || $("status").textContent !== st.text;
   $("right").className = "right " + st.state;
   $("barFill").style.width = `${Math.max(0, Math.min(1, st.pct)) * 100}%`;
   $("status").textContent = st.text;
+  if (changed) fitStatus();
   if (S.draft === null && now.getSeconds() === 0) renderNotes(false);  // fresh → normal weight after 10 min
   tick = setTimeout(update, 1000 - (Date.now() % 1000) + 5);
 }
