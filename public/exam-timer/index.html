@@ -397,7 +397,7 @@ const RULE_SETS = {
   },
 };
 
-const ORANGE_AT = 15, RED_AT = 5;  // minutes left: orange reminder, then red
+const ORANGE_AT = 10, RED_AT = 5;  // minutes left: orange reminder, then red; no handing in from the orange on
 const NOTE_FRESH = 10 * 60;        // a new announcement stays bold for this many seconds
 const NOTE_MAX = 300;
 
@@ -407,6 +407,7 @@ const TEXT = {
     labels: ["Course", "Exam", "Professor"], time: "Exam time",
     notes: "Announcements", earlier: n => `+ ${n} earlier`,
     before: d => `Starts in ${d}`, left: d => `${d} remaining`, over: "Time is up — please stop writing",
+    warn: d => `${d} remaining — do not hand in your exam`,
     dur: (h, m, s) => s != null ? `${s} sec` : h && m ? `${h} hr ${m} min` : h ? `${h} hr` : `${m} min`,
     formTitle: "Exam Timer", formSub: "Enter also starts. Nothing on this page is saved.", rulesLabel: "Rules",
     langLabel: "Language", nowLabel: "Now", to: "to", badFormat: "Write it like 14:20 (24-hour)", quiz: "Quiz", exam: "Exam",
@@ -427,6 +428,7 @@ const TEXT = {
     labels: ["課程", "考試", "教授"], time: "考試時間",
     notes: "公告", earlier: n => `還有 ${n} 則較早的公告`,
     before: d => `距離開始還有 ${d}`, left: d => `剩餘 ${d}`, over: "考試結束，請停止作答",
+    warn: d => `剩餘 ${d}，請勿交卷`,
     dur: (h, m, s) => s != null ? `${s} 秒` : h && m ? `${h} 小時 ${m} 分鐘` : h ? `${h} 小時` : `${m} 分鐘`,
     formTitle: "Exam Timer", formSub: "按 Enter 也可以開始。這個網頁不會儲存任何資料。", rulesLabel: "考場須知",
     langLabel: "語言", nowLabel: "現在時間", to: "至", badFormat: "請寫成 14:20 這種格式（24 小時制）", quiz: "Quiz（小考）", exam: "Exam（大考）",
@@ -510,7 +512,7 @@ function examState(now) {
   if (now < e) {
     const left = (e - now) / 1000;
     const state = left <= RED_AT * 60 ? "final" : left <= ORANGE_AT * 60 ? "soon" : "during";
-    return { state, text: T().left(fmtDur(left)), pct: (now - s) / (e - s) };
+    return { state, text: (state === "during" ? T().left : T().warn)(fmtDur(left)), pct: (now - s) / (e - s) };
   }
   return { state: "over", text: T().over, pct: 1 };
 }
