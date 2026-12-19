@@ -1,0 +1,83 @@
+---
+// One CV entry, laid out like the CV's \heading macro:
+//   **title**                                   place
+//   *role*                                       *date*
+//   - bullets (default slot)
+// `role` can also be passed as a named slot when it needs links.
+interface Props {
+  title: string
+  href?: string
+  place?: string
+  placeHref?: string
+  role?: string
+  date?: string
+}
+
+const { title, href, place, placeHref, role, date } = Astro.props
+const hasRole = Boolean(role) || Astro.slots.has('role')
+---
+
+<div class='cv-entry'>
+  <div class='cv-row'>
+    <strong
+      >{
+        href ? (
+          <a href={href} target='_blank' rel='noreferrer'>
+            {title}
+          </a>
+        ) : (
+          title
+        )
+      }</strong
+    >
+    {
+      place && (
+        <span class='cv-meta'>
+          {placeHref ? (
+            <a href={placeHref} target='_blank' rel='noreferrer'>
+              {place}
+            </a>
+          ) : (
+            place
+          )}
+        </span>
+      )
+    }
+  </div>
+  {
+    (hasRole || date) && (
+      <div class='cv-row cv-sub'>
+        <em>
+          <slot name='role'>{role}</slot>
+        </em>
+        {date && <em class='cv-meta'>{date}</em>}
+      </div>
+    )
+  }
+  <slot />
+</div>
+
+<style>
+  .cv-entry {
+    margin-block: 1.25rem;
+  }
+  .cv-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    column-gap: 1rem;
+  }
+  .cv-sub {
+    font-size: 0.875rem;
+  }
+  .cv-meta {
+    margin-left: auto;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
+  }
+  .cv-entry > :global(ul) {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+  }
+</style>

@@ -1,15 +1,20 @@
 ---
 import { Image } from 'astro:assets'
 
-import { Button, Collapse, Spoiler, Timeline } from 'astro-pure/user'
+import { Button, Collapse, Spoiler } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
+import CvDetail from '@/components/about/CvDetail.astro'
+import CvEntry from '@/components/about/CvEntry.astro'
 import Substats from '@/components/about/Substats.astro'
 import ToolSection from '@/components/about/ToolSection.astro'
 import avatar from '@/assets/avatar.png'
 
 const headings = [
   { depth: 2, slug: 'education', text: 'Education' },
-  { depth: 2, slug: 'experience', text: 'Experience' },
+  { depth: 2, slug: 'research-experience', text: 'Research Experience' },
+  { depth: 2, slug: 'awards', text: 'Awards' },
+  { depth: 2, slug: 'teaching-experience', text: 'Teaching Experience' },
+  { depth: 2, slug: 'leadership', text: 'Leadership' },
   { depth: 2, slug: 'hobbies', text: 'Hobbies' },
   // Tools 區塊目前是註解狀態；重新啟用時記得把 { slug: 'tools' } 加回 TOC
   { depth: 2, slug: 'social-networks', text: 'Social Networks' },
@@ -132,11 +137,8 @@ const headings = [
               </svg>
             </div>
           </div>
-          <p class='text-muted-foreground'>NTU CSIE · Curious builder · Story collector</p>
+          <p class='text-muted-foreground'>NTU CSIE</p>
         </div>
-        <p>
-          我是一個普通的台大資工學生，這裡記錄著我的日常以及修課心得，還有一些廢話和工具分享。如果你也對這些東西有興趣，歡迎一起交流！
-        </p>
         <div class='flex flex-wrap items-center gap-3 text-sm text-muted-foreground'>
           <span class='rounded-full border px-4 py-1'>Taiwan</span>
           <span class='rounded-full border px-4 py-1'>Computer Science</span>
@@ -147,41 +149,150 @@ const headings = [
   </section>
 
   <h2 id='education'>Education</h2>
-  <Timeline
-    events={[
-      {
-        date: '2021-09-01',
-        content: 'Taipei Municipal Cheng Gong Senior High School'
-      },
-      {
-        date: '2024-09-21',
-        content: '<a href="https://www.ntu.edu.tw/" target="_blank">National Taiwan University</a>'
-      }
-    ]}
+  <CvEntry
+    title='National Taiwan University'
+    href='https://www.ntu.edu.tw/'
+    place='Taipei, Taiwan'
+    role='B.S. in Computer Science and Information Engineering (CSIE)'
+    date='Sep. 2024 – Expected 2028'
+  />
+  <CvEntry
+    title='Taipei Municipal Cheng Gong Senior High School'
+    place='Taipei, Taiwan'
+    date='Sep. 2021 – Jun. 2024'
   />
 
-  <h2 id='experience'>Experience</h2>
-  <Timeline
-    events={[
-      {
-        date: '2025-06-12 ~ 2026-06-12',
-        content: 'President of NTU Balloon Design Club'
-      },
-      {
-        date: '2025-09-01 ~ 2026-06-12',
-        content: 'TA of MATH4006~4009 Calculus I~IV'
-      },
-      {
-        date: '2026-02-23 ~ 2026-06-12',
-        content: 'TA of CSIE1210 Data Structure & Algorithm'
-      },
-      {
-        date: '2026-02-23',
-        content:
-          '<a href="https://www.csie.ntu.edu.tw/~cjlin/mlgroup/index.html" target="_blank">Machine Learning and Data Mining Group</a>, advised by Prof. <a href="https://www.csie.ntu.edu.tw/~cjlin/" target="_blank">Chih-Jen Lin</a>'
-      }
-    ]}
+  <h2 id='research-experience'>Research Experience</h2>
+  <CvEntry
+    title='Structure-Aware Learning and Modeling Lab'
+    role='Advisor: Prof. Shih-Hsin Wang'
+    date='Sep. 2025 – Present'
+  >
+    <ul>
+      <li>
+        Developing test-time steering for Private Evolution, a method for generating differentially
+        private synthetic data. The approach uses a fixed public flow-matching model to propose new
+        candidates.
+      </li>
+      <li>
+        Derived a score correction from the model's velocity field and compared it with
+        covariance-based methods on candidate coverage and downstream classification accuracy under
+        matched generation budgets.
+      </li>
+      <li>
+        Designed a steering method that reuses differentially private votes from earlier rounds to
+        guide intermediate flow-matching states. Tested this design against direct endpoint
+        correction under the same privacy budget.
+      </li>
+    </ul>
+  </CvEntry>
+  <CvEntry
+    title='Machine Learning and Data Mining Group'
+    href='https://www.csie.ntu.edu.tw/~cjlin/mlgroup/index.html'
+    date='Jan. 2026 – Present'
+  >
+    <Fragment slot='role'
+      >Advisor: Prof. <a href='https://www.csie.ntu.edu.tw/~cjlin/' target='_blank' rel='noreferrer'
+        >Chih-Jen Lin</a
+      ></Fragment
+    >
+    <ul>
+      <li>
+        Investigating Muon's convergence using an idealized spectral steepest-descent formulation.
+        Analyzed the orthogonalization step via scalar singular-value recurrences and their fixed
+        points.
+      </li>
+      <li>
+        Used SVD to compare Muon with Shampoo's second-order preconditioning and Adam's element-wise
+        second-moment scaling, examining how retaining weak gradient directions may improve
+        predictive accuracy.
+      </li>
+      <li>
+        Investigating why Muon can outperform Adam in language model pretraining, focusing on how
+        differences in their update rules affect the learning of infrequent patterns.
+      </li>
+    </ul>
+  </CvEntry>
+  <CvEntry
+    title='Wireless Networking and Embedded Systems Lab'
+    role='Advisor: Prof. Chi-Sheng Shih'
+    date='Jan. 2025 – Sep. 2025'
+  >
+    <ul>
+      <li>
+        Contributed to an autonomous driving prototype that used a golf cart as the test platform.
+        Integrated software packages to enable data exchange between modules in the vehicle's
+        software stack.
+      </li>
+      <li>
+        Helped build an ARM kernel for profiling and port inference from ONNX Runtime to TensorRT to
+        cut latency.
+      </li>
+    </ul>
+  </CvEntry>
+
+  <h2 id='awards'>Awards</h2>
+  <CvEntry
+    title='Presidential Award'
+    role='National Taiwan University'
+    date='2025/2026 Academic Year'
   />
+  <CvEntry
+    title='TASA Special Award'
+    place='TerraTrend'
+    placeHref='https://github.com/oliiiiiiiiii/terra-trend'
+    role='2026 NASA Space Apps Challenge'
+    date='Nov. 2026'
+  />
+  <CvEntry
+    title='Special Award (SYSTEX)'
+    place='Taipei WanderGuard'
+    placeHref='https://github.com/26ytph/AzaleaFest'
+    role='YTP Hackathon'
+    date='Apr. 2026'
+  />
+  <CvEntry
+    title='CAVES Cosmos Communicator Award'
+    place='Exoplanet-inator'
+    placeHref='https://github.com/onion0905/Exoplanet-Playground'
+    role='2025 NASA Space Apps Challenge'
+    date='Oct. 2025'
+  />
+
+  <h2 id='teaching-experience'>Teaching Experience</h2>
+  <CvEntry title='National Taiwan University' place='Taipei, Taiwan' role='Teaching Assistant'>
+    <ul>
+      <CvDetail label='Calculus (Lecture TA)' date='Fall 2025, Spring 2026, Fall 2026'
+        >MATH 4006 – 4009; ∼160 students</CvDetail
+      >
+      <CvDetail label='Data Structure and Algorithm (Lead TA)' date='Spring 2026'
+        >Led ∼20 TAs supporting nearly 300 students</CvDetail
+      >
+    </ul>
+  </CvEntry>
+
+  <h2 id='leadership'>Leadership</h2>
+  <CvEntry title='NTU Computer Science Camp' role='President' date='Summer 2026'>
+    <ul>
+      <li>
+        Led nearly 100 staff members to organize a seven-day, six-night camp for 120 high school
+        students.
+      </li>
+    </ul>
+  </CvEntry>
+  <CvEntry
+    title='NTU Balloon Design Club'
+    place='Taipei, Taiwan'
+    role='President'
+    date='Sep. 2025 – Aug. 2026'
+  >
+    <ul>
+      <li>
+        Organized workshops for over 50 members and taught balloon art in English to international
+        students.
+      </li>
+    </ul>
+  </CvEntry>
 
   {/* general-talk */}
   <h2 id='hobbies'>Hobbies</h2>

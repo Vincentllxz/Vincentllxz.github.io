@@ -1,0 +1,31 @@
+---
+// One line of the CV's \detail macro: **label**: text, date pushed right.
+interface Props {
+  label?: string
+  date?: string
+}
+
+const { label, date } = Astro.props
+---
+
+<li>
+  <span class='cv-detail'>
+    <span>{label && <strong>{label}:</strong>} <slot /></span>
+    {date && <em class='cv-detail-date'>{date}</em>}
+  </span>
+</li>
+
+<style>
+  .cv-detail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    column-gap: 1rem;
+  }
+  .cv-detail-date {
+    margin-left: auto;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
+  }
+</style>
