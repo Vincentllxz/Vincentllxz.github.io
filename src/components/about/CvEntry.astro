@@ -18,7 +18,8 @@ const hasRole = Boolean(role) || Astro.slots.has('role')
 ---
 
 <div class='cv-entry'>
-  <div class='cv-row'>
+  {/* Rows are <p> so links pick up the site's prose link colour (app.css). */}
+  <p class='cv-row'>
     <strong
       >{
         href ? (
@@ -43,15 +44,15 @@ const hasRole = Boolean(role) || Astro.slots.has('role')
         </span>
       )
     }
-  </div>
+  </p>
   {
     (hasRole || date) && (
-      <div class='cv-row cv-sub'>
+      <p class='cv-row cv-sub'>
         <em>
           <slot name='role'>{role}</slot>
         </em>
         {date && <em class='cv-meta'>{date}</em>}
-      </div>
+      </p>
     )
   }
   <slot />
@@ -61,7 +62,11 @@ const hasRole = Boolean(role) || Astro.slots.has('role')
   .cv-entry {
     margin-block: 1.25rem;
   }
-  .cv-row {
+  /* `.cv-entry` raises specificity above prose's `p` margin and line-height,
+     which Astro's :where() scoping would otherwise tie with and lose to. */
+  .cv-entry .cv-row {
+    margin: 0;
+    line-height: inherit;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;

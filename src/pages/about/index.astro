@@ -139,6 +139,11 @@ const headings = [
           </div>
           <p class='text-muted-foreground'>NTU CSIE</p>
         </div>
+        <p>
+          I'm a junior in Computer Science and Information Engineering at National Taiwan
+          University. Now I am working on research related to diffusion models and efficient machine
+          learning.
+        </p>
         <div class='flex flex-wrap items-center gap-3 text-sm text-muted-foreground'>
           <span class='rounded-full border px-4 py-1'>Taiwan</span>
           <span class='rounded-full border px-4 py-1'>Computer Science</span>
@@ -165,9 +170,16 @@ const headings = [
   <h2 id='research-experience'>Research Experience</h2>
   <CvEntry
     title='Structure-Aware Learning and Modeling Lab'
-    role='Advisor: Prof. Shih-Hsin Wang'
+    href='https://shihhsinwang0214.github.io/personal_website/handbook/'
     date='Sep. 2025 – Present'
   >
+    <Fragment slot='role'
+      >Advisor: Prof. <a
+        href='https://shihhsinwang0214.github.io/personal_website/'
+        target='_blank'
+        rel='noreferrer'>Shih-Hsin Wang</a
+      ></Fragment
+    >
     <ul>
       <li>
         Developing test-time steering for Private Evolution, a method for generating differentially
