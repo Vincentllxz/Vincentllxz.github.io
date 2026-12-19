@@ -4,7 +4,9 @@ import { Icon } from 'astro-pure/user'
 
 interface SubstatsItem {
   platform: string
-  icon: (typeof socialLinks)[number]
+  icon?: (typeof socialLinks)[number]
+  /** Raw SVG markup (`?raw` import) for platforms the theme has no icon for. */
+  svg?: string
   color?: string
   link?: string
   text: string
@@ -38,7 +40,7 @@ await Promise.all(stats.map(fetchCount))
 
 <div class='grid grid-cols-1 gap-3 rounded-xl border p-2 sm:grid-cols-2 sm:p-3'>
   {
-    stats.map(({ link, platform, icon, color, count, text }) => (
+    stats.map(({ link, platform, icon, svg, color, count, text }) => (
       <a
         class='group text-muted-foreground no-underline'
         href={link}
@@ -47,6 +49,7 @@ await Promise.all(stats.map(fetchCount))
       >
         <div class='flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 transition-all hover:border-border hover:bg-muted'>
           {icon && <Icon name={icon as iconsType} color={color} />}
+          {!icon && svg && <span class='substats-svg' aria-hidden='true' set:html={svg} />}
           <div class='flex-1 text-foreground transition-colors group-hover:text-primary'>
             {platform}
           </div>
@@ -69,3 +72,14 @@ await Promise.all(stats.map(fetchCount))
     rel='noopener noreferrer'>Substats</a
   >
 </div>
+
+<style>
+  /* Same box as the theme's <Icon>: 1.5em square. */
+  .substats-svg {
+    display: inline-flex;
+  }
+  .substats-svg :global(svg) {
+    width: 1.5em;
+    height: 1.5em;
+  }
+</style>

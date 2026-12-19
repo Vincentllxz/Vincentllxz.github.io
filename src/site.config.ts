@@ -48,11 +48,11 @@ export const theme: ThemeUserConfig = {
   header: {
     menu: [
       { title: 'Home', link: '/' },
+      { title: 'About', link: '/about' },
       { title: 'Blog', link: '/blog' },
       { title: 'Note', link: '/notes' },
       { title: 'Tags', link: '/tags' },
-      { title: 'Archives', link: '/archives' },
-      { title: 'About', link: '/about' }
+      { title: 'Archives', link: '/archives' }
     ]
   },
 

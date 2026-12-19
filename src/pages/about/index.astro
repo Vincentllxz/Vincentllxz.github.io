@@ -1,13 +1,14 @@
 ---
 import { Image } from 'astro:assets'
 
-import { Button, Collapse, Spoiler } from 'astro-pure/user'
+import { Button, Spoiler } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
 import CvDetail from '@/components/about/CvDetail.astro'
 import CvEntry from '@/components/about/CvEntry.astro'
 import Substats from '@/components/about/Substats.astro'
 import ToolSection from '@/components/about/ToolSection.astro'
 import avatar from '@/assets/avatar.png'
+import linkedinIcon from '@/assets/icons/linkedin.svg?raw'
 
 const headings = [
   { depth: 2, slug: 'education', text: 'Education' },
@@ -17,8 +18,7 @@ const headings = [
   { depth: 2, slug: 'leadership', text: 'Leadership' },
   { depth: 2, slug: 'hobbies', text: 'Hobbies' },
   // Tools 區塊目前是註解狀態；重新啟用時記得把 { slug: 'tools' } 加回 TOC
-  { depth: 2, slug: 'social-networks', text: 'Social Networks' },
-  { depth: 2, slug: 'gossips', text: 'Gossips' }
+  { depth: 2, slug: 'social-networks', text: 'Social Networks' }
 ]
 ---
 
@@ -450,6 +450,12 @@ const headings = [
         text: 'followers'
       },
       {
+        platform: 'LinkedIn',
+        svg: linkedinIcon,
+        link: 'https://www.linkedin.com/in/yun-sheng-hu-275aa6376/',
+        text: 'connections'
+      },
+      {
         platform: 'Instagram',
         icon: 'instagram',
         link: 'https://www.instagram.com/vincent_hu313_/',
@@ -463,10 +469,6 @@ const headings = [
       }
     ]}
   />
-
-  {/* gossips */}
-  <h2 id='gossips'>Gossips</h2>
-  <Collapse title='我真的活著'> 在這裡讀書真的累～ </Collapse>
 
   <!-- <p>
     The smooth operation and personalized customization of website also rely on the resources and
